@@ -10,7 +10,6 @@ Sinh tự động bởi `scripts/run_e5_summary.py` từ `results/*/metrics.json
 |---|---|---|---|---|---|---|---|
 | E1 | E1 Canny+HOG+BoVW | 0.106 | 0.054 | 0.213 | 0.236 | 0.166 | 0.146 |
 | E2 | E2 CLIP đóng băng | 0.247 | 0.172 | 0.300 | 0.273 | 0.272 | 0.291 |
-| E2-text | E2 biến thể văn bản | 0.689 | 0.679 | 0.714 | 0.718 | 0.708 | 0.690 |
 | E3 | E3 +prompt+LN, L_tri | 0.674 | 0.639 | 0.749 | 0.764 | 0.738 | 0.711 |
 | E4 | E4 +L_cls τ=0.01 | 0.644 | 0.603 | 0.723 | 0.730 | 0.712 | 0.687 |
 | E4_tau007 | E4 +L_cls τ=0.07 | 0.671 | 0.636 | 0.750 | 0.767 | 0.737 | 0.709 |
@@ -21,7 +20,6 @@ Sinh tự động bởi `scripts/run_e5_summary.py` từ `results/*/metrics.json
 |---|---|---|---|---|---|---|---|
 | E1 | E1 Canny+HOG+BoVW | 0.117 | 0.101 | 0.271 | 0.298 | 0.207 | 0.172 |
 | E2 | E2 CLIP đóng băng | 0.238 | 0.218 | 0.308 | 0.323 | 0.241 | 0.202 |
-| E2-text | E2 biến thể văn bản | 0.414 | 0.388 | 0.413 | 0.409 | 0.350 | 0.298 |
 | E3 | E3 +prompt+LN, L_tri | 0.523 | 0.475 | 0.554 | 0.547 | 0.479 | 0.417 |
 | E4 | E4 +L_cls τ=0.01 | 0.463 | 0.421 | 0.505 | 0.497 | 0.434 | 0.375 |
 | E4_tau007 | E4 +L_cls τ=0.07 | 0.500 | 0.460 | 0.539 | 0.539 | 0.458 | 0.399 |
@@ -54,10 +52,10 @@ mAP@200 = chuẩn hoá theo min(R, 200); `mAP@200_topk_hit` = chuẩn hoá theo 
 | exp | method | dim | tham số học | train | GPU giờ | epoch chọn | encode ms/ảnh | index MB | query ms (Kaggle) | query ms (CPU, numpy) |
 |---|---|---|---|---|---|---|---|---|---|---|
 | E1 | E1 Canny+HOG+BoVW | 5000 | codebook K=1000 (k-means) | k-means, CPU | 0.00 |  |  | 209.06 | 1.82 |  |
-| E2 | E2 CLIP đóng băng | 512 | 0 | không | 0.00 |  | 13.19 | 10.70 | 0.01 | 0.08 |
-| E3 | E3 +prompt+LN, L_tri | 512 | 84,480 | 60 epoch, T4 | 7.30 | 16 | 19.34 | 10.70 |  | 0.08 |
-| E4 | E4 +L_cls τ=0.01 | 512 | 84,480 | 60 epoch, T4 | 6.98 | 52 | 19.41 | 10.70 |  | 0.07 |
-| E4_tau007 | E4 +L_cls τ=0.07 | 512 | 84,480 | 60 epoch, T4 | 7.56 | 10 | 20.11 | 10.70 |  | 0.07 |
+| E2 | E2 CLIP đóng băng | 512 | 0 | không | 0.00 |  | 13.19 | 10.70 | 0.01 | 0.11 |
+| E3 | E3 +prompt+LN, L_tri | 512 | 84,480 | 60 epoch, T4 | 7.30 | 16 | 19.34 | 10.70 |  | 0.14 |
+| E4 | E4 +L_cls τ=0.01 | 512 | 84,480 | 60 epoch, T4 | 6.98 | 52 | 19.41 | 10.70 |  | 0.11 |
+| E4_tau007 | E4 +L_cls τ=0.07 | 512 | 84,480 | 60 epoch, T4 | 7.56 | 10 | 20.11 | 10.70 |  | 0.10 |
 
 Index = gallery Sketchy test (10.453 ảnh), float16 cho CLIP, float32 cho BoVW. `query ms (CPU, numpy)` đo trên cùng một máy cho mọi phương pháp có features.
 

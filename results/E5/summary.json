@@ -10,11 +10,6 @@
       "desc": "CLIP ViT-B/32, không train",
       "git_commit": "3bb90ba"
     },
-    "E2-text": {
-      "label": "E2 biến thể văn bản",
-      "desc": "Sketch -> tên lớp -> ảnh (cần biết tên lớp gallery)",
-      "git_commit": "3bb90ba"
-    },
     "E3": {
       "label": "E3 +prompt+LN, L_tri",
       "desc": "Prompt + LayerNorm, chỉ triplet (λ=0)",
