@@ -35,15 +35,13 @@ METRICS = ["mAP", "mAP@200", "mAP@200_topk_hit", "P@10", "P@100", "P@200"]
 EXPS = [
     ("E1", "E1 Canny+HOG+BoVW", "E1", "visual", "Đặc trưng thủ công, CPU"),
     ("E2", "E2 CLIP đóng băng", "E2", "visual", "CLIP ViT-B/32, không train"),
-    ("E2-text", "E2 biến thể văn bản", "E2", "text_variant", "Sketch -> tên lớp -> ảnh (cần biết tên lớp gallery)"),
     ("E3", "E3 +prompt+LN, L_tri", "E3", "visual", "Prompt + LayerNorm, chỉ triplet (λ=0)"),
     ("E4", "E4 +L_cls τ=0.01", "E4", "visual", "Cấu hình bài báo, λ=0.5, τ=0.01"),
     ("E4_tau007", "E4 +L_cls τ=0.07", "E4_tau007", "visual", "λ=0.5, τ=0.07"),
 ]
 TRAINED = ["E3", "E4", "E4_tau007"]
 # Reference categorical palette (light mode), assigned per experiment in fixed order.
-COLORS = {"E1": "#2a78d6", "E2": "#eb6834", "E2-text": "#1baf7a", "E3": "#eda100",
-          "E4": "#e87ba4", "E4_tau007": "#008300"}
+COLORS = {"E1": "#2a78d6", "E2": "#eb6834", "E3": "#eda100", "E4": "#e87ba4", "E4_tau007": "#008300"}
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3de"
 
 
@@ -139,8 +137,6 @@ def query_time_ms(sk, ph, n_q=1000, k=200, repeats=3):
 def cost_table(runs, feat_dir):
     rows = []
     for eid, run in runs.items():
-        if eid == "E2-text":
-            continue
         m, h = run["metrics"], run["history"]
         r = m["results"].get("sketchy_test", {})
         t = r.get("timing", {})

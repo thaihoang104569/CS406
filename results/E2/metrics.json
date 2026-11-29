@@ -14,7 +14,6 @@
     "feat_dir": "/kaggle/working/features/E2",
     "model": "ViT-B-32",
     "pretrained": "openai",
-    "template": "a photo of a {}",
     "batch_size": 256,
     "workers": 4,
     "sketch_dilate": 0,
@@ -35,15 +34,6 @@
         "P@10": 0.2725,
         "P@100": 0.2718,
         "P@200": 0.2906
-      },
-      "text_variant": {
-        "mAP": 0.6894,
-        "mAP@200": 0.6789,
-        "mAP@200_topk_hit": 0.7138,
-        "P@10": 0.7177,
-        "P@100": 0.7081,
-        "P@200": 0.6897,
-        "sketch_top1_accuracy": 0.7268
       },
       "per_class_visual": {
         "bat": {
@@ -179,12 +169,7 @@
         "query_ms_per_sketch": 0.0122,
         "index_backend": "faiss-gpu",
         "index_mb_float16": 10.21
-      },
-      "prompts_example": [
-        "a photo of a bat",
-        "a photo of a cabin",
-        "a photo of a cow"
-      ]
+      }
     },
     "sketchy_val": {
       "n_sketches": 6181,
@@ -197,15 +182,6 @@
         "P@10": 0.6517,
         "P@100": 0.5835,
         "P@200": 0.5401
-      },
-      "text_variant": {
-        "mAP": 0.8043,
-        "mAP@200": 0.8159,
-        "mAP@200_topk_hit": 0.8268,
-        "P@10": 0.8309,
-        "P@100": 0.8262,
-        "P@200": 0.8212,
-        "sketch_top1_accuracy": 0.8309
       },
       "per_class_visual": {
         "ape": {
@@ -275,12 +251,7 @@
         "query_ms_per_sketch": 0.0086,
         "index_backend": "faiss-gpu",
         "index_mb_float16": 5.86
-      },
-      "prompts_example": [
-        "a photo of a ape",
-        "a photo of a bicycle",
-        "a photo of a blimp"
-      ]
+      }
     },
     "flickr15k_test": {
       "n_sketches": 330,
@@ -293,15 +264,6 @@
         "P@10": 0.3227,
         "P@100": 0.2411,
         "P@200": 0.2018
-      },
-      "text_variant": {
-        "mAP": 0.4143,
-        "mAP@200": 0.388,
-        "mAP@200_topk_hit": 0.4134,
-        "P@10": 0.4088,
-        "P@100": 0.3496,
-        "P@200": 0.2985,
-        "sketch_top1_accuracy": 0.4121
       },
       "per_class_visual": {
         "Arc_de_Triomphe": {
@@ -509,12 +471,7 @@
         "query_ms_per_sketch": 0.0093,
         "index_backend": "faiss-gpu",
         "index_mb_float16": 14.32
-      },
-      "prompts_example": [
-        "a photo of a Arc de Triomphe",
-        "a photo of a Burj Al Arab",
-        "a photo of a Colosseum"
-      ]
+      }
     }
   },
   "runtime_sec": 874.2

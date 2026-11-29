@@ -1,4 +1,4 @@
-"""E2 – frozen CLIP ViT-B/32 baseline (+ the text-prompt variant of the proposal, section 6).
+"""E2 – frozen CLIP ViT-B/32 baseline (visual sketch -> photo retrieval, no training).
 
 For every evaluated set (Sketchy test/val, Flickr15K) it
   1. encodes sketches and photos with the frozen CLIP image encoder (no training),
@@ -6,11 +6,7 @@ For every evaluated set (Sketchy test/val, Flickr15K) it
        <feat_dir>/<dataset>_<split>_<sketch|photo>.npy  (N x 512 float16, L2-normalised)
        <feat_dir>/<dataset>_<split>_<sketch|photo>.csv  (item_id, category, same row order)
   3. evaluates sketch -> photo retrieval by cosine (sbir/evaluate.py: mAP, mAP@200, P@K),
-  4. text variant: classify each sketch zero-shot against "a photo of a <class>" for the
-     classes of that set, then rank photos by similarity to the PREDICTED class's text
-     embedding (semantic retrieval instead of visual retrieval),
-  5. records per-class AP, the top-1 sketch classification accuracy, encoding time and
-     FAISS query time (inputs for E5),
+  4. records per-class AP, encoding time and FAISS query time (inputs for E5),
 and writes everything to <out_dir>/metrics.json.
 
 Kaggle (GPU):
@@ -68,10 +64,6 @@ def load_set(csv_path: str, split: str, debug: int):
     return sk, ph
 
 
-def class_prompt(name: str, template: str) -> str:
-    return template.format(name.replace("_", " ").replace("-", " ").strip())
-
-
 # ----------------------------------------------------------------------------- encoders
 class ClipEncoder:
     def __init__(self, args):
@@ -112,9 +104,6 @@ class ClipEncoder:
         out = [self.clip.encode_image_batch(b, amp=True) for b in loader]
         return self.torch.cat(out).numpy()
 
-    def texts(self, prompts):
-        return self.clip.encode_text(prompts).float().numpy()
-
 
 class MockEncoder:
     """Synthetic class-structured embeddings: tests the whole pipeline without torch/CLIP."""
@@ -132,9 +121,6 @@ class MockEncoder:
 
     def images_from_labels(self, labels, is_sketch):
         return self._noisy(labels, 1 if is_sketch else 2, 9.0 if is_sketch else 7.0)
-
-    def texts_from_names(self, names):
-        return self._noisy(names, 3, 2.0)
 
 
 # ----------------------------------------------------------------------------- evaluation
@@ -199,13 +185,7 @@ def run_set(name, csv_path, root, photo_root, split, enc, args, feat_dir):
     sim = fs @ fp.T
     visual = evaluate_retrieval(sim, q_lab, g_lab, top_k_list=[10, 100, 200], map_cutoff=200)
 
-    # text variant: zero-shot classify the sketch, retrieve by the predicted class's text embedding
     classes = sorted(set(g_lab) - {DISTRACTOR})
-    prompts = [class_prompt(c, args.template) for c in classes]
-    t = enc.texts_from_names(classes) if args.mock else enc.texts(prompts)
-    pred = (fs @ t.T).argmax(1)
-    acc = float((np.array(classes)[pred] == q_lab).mean())
-    text = evaluate_retrieval(t[pred] @ fp.T, q_lab, g_lab, top_k_list=[10, 100, 200], map_cutoff=200)
 
     # FAISS query time over the gallery (E5)
     idx = VectorIndex(dim=fp.shape[1], use_gpu=args.faiss_gpu)
@@ -217,7 +197,6 @@ def run_set(name, csv_path, root, photo_root, split, enc, args, feat_dir):
     res = {
         "n_sketches": int(len(sk)), "n_photos": int(len(ph)), "n_classes": len(classes),
         "visual": rounded(visual),
-        "text_variant": {**rounded(text), "sketch_top1_accuracy": round(acc, 4)},
         "per_class_visual": per_class(sim, q_lab, g_lab),
         "timing": {
             "encode_ms_per_sketch": round(1000 * t_sk / max(1, len(sk)), 3),
@@ -226,11 +205,9 @@ def run_set(name, csv_path, root, photo_root, split, enc, args, feat_dir):
             "index_backend": idx.backend,
             "index_mb_float16": round(fp.shape[0] * fp.shape[1] * 2 / 2**20, 2),
         },
-        "prompts_example": prompts[:3],
     }
-    v, tv = res["visual"], res["text_variant"]
+    v = res["visual"]
     print(f"  visual : mAP {v['mAP']:.4f} | mAP@200 {v['mAP@200']:.4f} | P@10 {v['P@10']:.4f} | P@200 {v['P@200']:.4f}")
-    print(f"  text   : mAP {tv['mAP']:.4f} | mAP@200 {tv['mAP@200']:.4f} | P@10 {tv['P@10']:.4f} | top-1 acc {acc:.4f}")
     return res
 
 
@@ -247,7 +224,6 @@ def main():
     ap.add_argument("--feat_dir", default="features/E2")
     ap.add_argument("--model", default="ViT-B-32")
     ap.add_argument("--pretrained", default="openai")
-    ap.add_argument("--template", default="a photo of a {}")
     ap.add_argument("--batch_size", type=int, default=256)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--sketch_dilate", type=int, default=0,
@@ -279,11 +255,10 @@ def main():
     with open(out_dir / "metrics.json", "w", encoding="utf-8") as f:
         json.dump(metrics, f, ensure_ascii=False, indent=2)
 
-    print("\n=== E2 summary (visual retrieval / text variant) ===")
+    print("\n=== E2 summary (visual sketch -> photo retrieval) ===")
     for name, r in results.items():
-        v, tv = r["visual"], r["text_variant"]
-        print(f"{name:16s} mAP@200 {v['mAP@200']:.4f} / {tv['mAP@200']:.4f}   mAP {v['mAP']:.4f} / {tv['mAP']:.4f}   "
-              f"P@200 {v['P@200']:.4f} / {tv['P@200']:.4f}")
+        v = r["visual"]
+        print(f"{name:16s} mAP@200 {v['mAP@200']:.4f}   mAP {v['mAP']:.4f}   P@10 {v['P@10']:.4f}   P@200 {v['P@200']:.4f}")
     print(f"\nmetrics -> {out_dir / 'metrics.json'}\nfeatures -> {feat_dir}")
 
 
