@@ -10,12 +10,18 @@ and writes results/E5/ (tables .csv/.md, summary.json) and results/E5/figures/*.
     python scripts/run_e5_summary.py --sketchy_root .../sketchy --sketchy_photo_root .../cache/sketchy
 
 Experiments whose results folder is missing are skipped, so the script works on
-any subset (e.g. E4_tau007 exists only on the machine that downloaded it).
+any subset.
+
+E4 = CLIP + prompt + LayerNorm + L_cls with ONE temperature tau, chosen on the VALIDATION
+set only: every results/E4_tauXXX/history.json (XXX = 100*tau, e.g. E4_tau007 = 0.07) is
+compared by its best val mAP@200 within the first SEL_EPOCHS epochs (the tau sweep of
+notebook 06 trains 20 epochs). The winner's test metrics are reported as E4.
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -36,12 +42,12 @@ EXPS = [
     ("E1", "E1 Canny+HOG+BoVW", "E1", "visual", "Đặc trưng thủ công, CPU"),
     ("E2", "E2 CLIP đóng băng", "E2", "visual", "CLIP ViT-B/32, không train"),
     ("E3", "E3 +prompt+LN, L_tri", "E3", "visual", "Prompt + LayerNorm, chỉ triplet (λ=0)"),
-    ("E4", "E4 +L_cls τ=0.01", "E4", "visual", "Cấu hình bài báo, λ=0.5, τ=0.01"),
-    ("E4_tau007", "E4 +L_cls τ=0.07", "E4_tau007", "visual", "λ=0.5, τ=0.07"),
+    ("E4", "E4 +L_cls", None, "visual", "λ=0.5, τ chọn theo val"),   # folder = tau chosen on val
 ]
-TRAINED = ["E3", "E4", "E4_tau007"]
+TRAINED = ["E3", "E4"]
+SEL_EPOCHS = 20  # tau is compared on val within the first 20 epochs (length of the notebook-06 sweep)
 # Reference categorical palette (light mode), assigned per experiment in fixed order.
-COLORS = {"E1": "#2a78d6", "E2": "#eb6834", "E3": "#eda100", "E4": "#e87ba4", "E4_tau007": "#008300"}
+COLORS = {"E1": "#2a78d6", "E2": "#eb6834", "E3": "#eda100", "E4": "#008300"}
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3de"
 
 
@@ -50,9 +56,38 @@ def load_json(p):
     return json.load(open(p, encoding="utf-8")) if p.exists() else None
 
 
-def load_runs(res_dir):
+def tau_runs(res_dir):
+    """All E4_tauXXX runs with a val history; best val mAP@200 within the first SEL_EPOCHS epochs."""
+    out = []
+    for d in sorted(res_dir.glob("E4_tau*")):
+        mt = re.fullmatch(r"E4_tau(\d{3})", d.name)
+        h = load_json(d / "history.json")
+        if not mt or not h or not h["history"]:
+            continue
+        curve = [r["val"]["mAP@200"] for r in h["history"]]
+        b = int(np.argmax(curve[:SEL_EPOCHS]))
+        out.append({"tau": int(mt.group(1)) / 100, "folder": d.name,
+                    f"val mAP@200 (≤{SEL_EPOCHS} epoch)": curve[b], "epoch": b + 1,
+                    "số epoch đã train": len(curve), "có kết quả test": (d / "metrics.json").exists(),
+                    "curve": curve})
+    return sorted(out, key=lambda r: r["tau"])
+
+
+def select_tau(taus):
+    key = f"val mAP@200 (≤{SEL_EPOCHS} epoch)"
+    return max(taus, key=lambda r: r[key]) if taus else None
+
+
+def load_runs(res_dir, e4_folder=None):
     runs = {}
     for eid, label, folder, block, desc in EXPS:
+        if eid == "E4":
+            if e4_folder is None:
+                print("[skip] E4: no results/E4_tauXXX run found")
+                continue
+            folder = e4_folder
+            tau = int(folder[-3:]) / 100
+            label, desc = f"E4 +L_cls τ={tau:g}", f"λ=0.5, τ={tau:g} (chọn theo val)"
         m = load_json(res_dir / folder / "metrics.json")
         if m is None:
             print(f"[skip] {eid}: {res_dir / folder} not found")
@@ -107,8 +142,7 @@ def ablation_table(main):
     """E1 -> E2 -> E3 -> E4 deltas on mAP@200 (min_r_k)."""
     chain = [("E1", "E2", "Học sâu thay đặc trưng thủ công"),
              ("E2", "E3", "+ prompt, LayerNorm, triplet"),
-             ("E3", "E4", "+ L_cls (τ=0.01, cấu hình bài báo)"),
-             ("E3", "E4_tau007", "+ L_cls (τ=0.07)")]
+             ("E3", "E4", "+ L_cls (λ=0.5, τ chọn theo val)")]
     rows = []
     for a, b, what in chain:
         for ds, _ in DATASETS:
@@ -275,7 +309,7 @@ def fig_curves(plt, runs, out):
         axes[0].plot(ep, val, color=c, lw=2, label=runs[eid]["label"])
         b = runs[eid]["history"]["best_epoch"]
         axes[0].plot([b], [val[b - 1]], "o", ms=8, color=c, mec="#fcfcfb", mew=2)
-        off = {"E3": (8, -16), "E4": (-30, 10), "E4_tau007": (4, 7)}.get(eid, (4, 6))
+        off = {"E3": (8, -16), "E4": (4, 7)}.get(eid, (4, 6))
         axes[0].annotate(f"ep {b}: {val[b - 1]:.3f}", (b, val[b - 1]), xytext=off,
                          textcoords="offset points", fontsize=8.5, color=INK2)
         axes[1].plot(ep, [r["l_tri"] for r in h], color=c, lw=2, label=runs[eid]["label"])
@@ -378,13 +412,41 @@ def fig_examples(plt, f, aps, tops, roots, model, out, n=4):
     plt.close(fig)
 
 
+def fig_tau(plt, taus, sel, out):
+    key = f"val mAP@200 (≤{SEL_EPOCHS} epoch)"
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4), gridspec_kw={"width_ratios": [1.4, 1]})
+    ramp = plt.get_cmap("Greens")
+    for k, r in enumerate(taus):
+        c = r["curve"][:SEL_EPOCHS]
+        col = ramp(0.35 + 0.6 * k / max(1, len(taus) - 1))
+        axes[0].plot(range(1, len(c) + 1), c, lw=2.4 if r is sel else 1.6, color=col, label=f"τ={r['tau']:g}")
+    axes[0].set_title(f"mAP@200 trên val theo epoch (≤{SEL_EPOCHS})", loc="left")
+    axes[0].set_xlabel("epoch")
+    axes[0].legend(loc="lower right", ncol=2)
+    xs = [r["tau"] for r in taus]
+    ys = [r[key] for r in taus]
+    axes[1].plot(xs, ys, "-", color=INK2, lw=1.2)
+    for x, y, r in zip(xs, ys, taus):
+        axes[1].plot([x], [y], "o", ms=9, color="#008300" if r is sel else "#9cc3a0", mec="#fcfcfb", mew=2)
+        axes[1].annotate(f"{y:.3f}", (x, y), xytext=(0, 9), textcoords="offset points", ha="center",
+                         fontsize=8.5, color=INK if r is sel else INK2)
+    axes[1].margins(x=0.12, y=0.2)
+    axes[1].set_xscale("log")
+    axes[1].set_xticks(xs, [f"{x:g}" for x in xs])
+    axes[1].minorticks_off()
+    axes[1].set_xlabel("τ (thang log)")
+    axes[1].set_title(f"Val mAP@200 tốt nhất theo τ · chọn τ={sel['tau']:g}", loc="left")
+    fig.savefig(out / "fig2b_tau_selection.png")
+    plt.close(fig)
+
+
 # ----------------------------------------------------------------------------- report
 SHORT = {"E1": "Canny + HOG + BoVW", "E2": "CLIP đóng băng", "E3": "+ prompt + LayerNorm, L_tri (λ=0)",
-         "E4": "+ L_cls, λ=0.5, τ=0.01 (bài báo)", "E4_tau007": "+ L_cls, λ=0.5, τ=0.07"}
+         "E4": "+ L_cls, λ=0.5, τ chọn theo val"}
 DS_SHORT = {"sketchy_test": "Sketchy", "flickr15k_test": "Flickr15K"}
 
 
-def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs):
+def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs, taus, sel):
     def val(e, ds, k="mAP@200"):
         r = main_df[(main_df.exp == e) & (main_df.dataset == ds)]
         return float(r[k].iloc[0]) if len(r) else None
@@ -411,13 +473,13 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
                   f"{val('E2', fl):.3f} lên {val('E3', fl):.3f} (×{val('E3', fl) / val('E2', fl):.1f}), "
                   f"chỉ với {runs['E3']['metrics'].get('trainable_params', 84480):,} tham số học được."
                   if "E2" in runs and "E3" in runs else "")
-        if "E4" in runs and "E3" in runs:
-            line = (f"2. **L_cls không cải thiện trong thiết lập của nhóm.** Với τ=0.01, E4 thấp hơn E3 "
-                    f"{val('E3', sk) - val('E4', sk):.3f} (Sketchy) và {val('E3', fl) - val('E4', fl):.3f} (Flickr15K)")
-            if "E4_tau007" in runs:
-                line += (f"; đổi sang τ=0.07 thì gần như ngang E3 ({val('E4_tau007', sk):.3f} so với "
-                         f"{val('E3', sk):.3f}). Hiệu quả của L_cls nhạy với τ, giá trị bài báo không công bố")
-            md.append(line + ".")
+        if "E4" in runs and "E3" in runs and sel:
+            d_sk, d_fl = val("E4", sk) - val("E3", sk), val("E4", fl) - val("E3", fl)
+            verdict = ("**L_cls không cải thiện trong thiết lập của nhóm.**" if max(d_sk, d_fl) < 0.01
+                       else "**L_cls cải thiện kết quả.**")
+            md.append(f"2. {verdict} Với τ={sel['tau']:g} (chọn theo val trong {len(taus)} giá trị), E4 − E3 = "
+                      f"{d_sk:+.3f} trên Sketchy và {d_fl:+.3f} trên Flickr15K. Bài báo không công bố τ, "
+                      "và val thay đổi rõ theo τ (xem mục chọn τ).")
         if model in runs and runs[model]["history"]:
             md.append(f"3. **Mô hình chọn theo val: {model}** (val mAP@200 {runs[model]['history']['best_val_mAP@200']:.3f}, "
                       f"epoch {runs[model]['history']['best_epoch']}). Trên test: mAP@200 {val(model, sk):.3f}, "
@@ -425,11 +487,10 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
                       + ("." if best_test == model else
                          f"; trên test, {best_test} cao hơn {val(best_test, sk) - val(model, sk):.3f} "
                          f"({val(best_test, sk):.3f}), nằm trong mức dao động."))
-        if "E4_tau007" in runs:
-            md.append(f"4. **So với bài báo (0.723).** Theo cách tính `topk_hit`, E3 / E4 τ=0.07 đạt "
-                      f"{val('E3', sk, 'mAP@200_topk_hit'):.3f} / {val('E4_tau007', sk, 'mAP@200_topk_hit'):.3f}; "
-                      f"E4 đúng cấu hình bài báo đạt {val('E4', sk, 'mAP@200_topk_hit'):.3f}, dù nhóm train ít hơn 10 lớp "
-                      "và chọn epoch trên tập val riêng.")
+        if "E4" in runs:
+            md.append(f"4. **So với bài báo (0.723).** Theo cách tính `topk_hit`, E3 / E4 đạt "
+                      f"{val('E3', sk, 'mAP@200_topk_hit'):.3f} / {val('E4', sk, 'mAP@200_topk_hit'):.3f}, "
+                      "dù nhóm train ít hơn 10 lớp và chọn epoch, τ trên tập val riêng.")
     md.append("")
 
     # ---- 1. accuracy
@@ -457,13 +518,23 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
                tbl(train_df), ""]
         if early:
             md.append(f"- {', '.join(early)} đạt đỉnh trên val sớm rồi giảm dần: train tiếp làm khớp quá mức vào 94 lớp "
-                      "train. Chọn epoch theo val giữ đúng checkpoint tốt; lấy epoch 60 sẽ mất đúng cột \"giảm sau đỉnh\".")
-        if "E4" in t.index and "E3" in t.index:
-            md.append(f"- E4 τ=0.01 học chậm hơn (đỉnh ở epoch {t.loc['E4', 'epoch tốt nhất']}) và L_tri cuối cao gấp "
-                      f"{t.loc['E4', 'L_tri epoch 60'] / t.loc['E3', 'L_tri epoch 60']:.1f} lần E3: "
-                      "phần L_cls lấn át triplet loss.")
+                      "train. Chọn epoch theo val giữ đúng checkpoint tốt; lấy epoch cuối sẽ mất đúng cột \"giảm sau đỉnh\".")
         md += [
                "- `L_cls` là tổng hai nhánh (sketch + photo) và phụ thuộc τ, không so sánh được giữa các τ khác nhau.", ""]
+
+    # ---- 3b. tau selection
+    if taus:
+        key = f"val mAP@200 (≤{SEL_EPOCHS} epoch)"
+        tdf = pd.DataFrame([{k: v for k, v in r.items() if k != "curve"} for r in taus])
+        tdf["chọn"] = np.where(tdf.folder == sel["folder"], "✓", "")
+        tdf["tau"] = tdf["tau"].map(lambda x: f"{x:g}")
+        md += ["### Chọn nhiệt độ τ của L_cls (chỉ dùng tập val)", "", "![tau](figures/fig2b_tau_selection.png)", "",
+               md_table(tdf[["tau", key, "epoch", "số epoch đã train", "chọn"]]), "",
+               "- Bài báo không công bố τ và code công khai không có L_cls, nên τ là siêu tham số nhóm phải chọn. "
+               f"Mỗi τ được so bằng mAP@200 tốt nhất trên val trong {SEL_EPOCHS} epoch đầu; tập test không được dùng.",
+               f"- Chọn **τ={sel['tau']:g}**; chỉ τ này được đánh giá trên test và báo cáo là E4.", ""]
+        if not sel["có kết quả test"]:
+            md += [f"> ⚠ `results/{sel['folder']}/metrics.json` chưa có: chạy bước 3 của notebook 06 để đánh giá test.", ""]
 
     # ---- 4. per class
     if model in runs and len(pc):
@@ -538,7 +609,9 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
            "- open_clip `ViT-B-32` dùng GELU, trong khi trọng số OpenAI được train với QuickGELU; "
            "áp dụng giống nhau cho E2–E4 nên so sánh vẫn công bằng, nhưng số tuyệt đối có thể thấp hơn nhẹ.",
            "- Nhóm train trên 94 lớp (bài báo 104) vì tách 10 lớp làm val.",
-           "- τ (nhiệt độ của L_cls) và augmentation là lựa chọn của nhóm, bài báo không nêu."]
+           "- τ (nhiệt độ của L_cls) và augmentation là lựa chọn của nhóm, bài báo không nêu. "
+           "τ=0.01 (giá trị thử đầu tiên) từng được đánh giá trên test trước khi có quy trình chọn τ theo val; "
+           "kết quả đó không dùng để chọn τ và không báo cáo ở đây."]
     return [l for l in md if l is not None]
 
 
@@ -558,7 +631,12 @@ def main():
     figs = out / "figures"
     figs.mkdir(parents=True, exist_ok=True)
     plt = setup_mpl()
-    runs = load_runs(res_dir)
+    taus = tau_runs(res_dir)
+    sel = select_tau(taus)
+    if sel:
+        print("tau on val:", ", ".join(f"{r['tau']:g}={r[f'val mAP@200 (≤{SEL_EPOCHS} epoch)']:.4f}" for r in taus),
+              f"-> E4 = {sel['folder']}")
+    runs = load_runs(res_dir, sel["folder"] if sel and sel["có kết quả test"] else None)
     print("experiments:", list(runs))
     summary = {"experiments": {e: {"label": r["label"], "desc": r["desc"],
                                    "git_commit": r["metrics"].get("git_commit")} for e, r in runs.items()}}
@@ -581,7 +659,7 @@ def main():
                                 "mAP": v.get("mAP"), "P@10": v.get("P@10")})
     pc = pd.DataFrame(pc_rows)
     pc.to_csv(out / "per_class.csv", index=False)
-    show = [e for e in ["E1", "E2", "E3", "E4", "E4_tau007"] if e in runs]
+    show = [e for e in ["E1", "E2", "E3", "E4"] if e in runs]
     fig_per_class(plt, pc, show, figs, "sketchy_test", "mAP@200 theo lớp · Sketchy test (sắp theo mô hình cuối)",
                   "fig3_per_class_sketchy.png")
     fig_per_class(plt, pc, show, figs, "flickr15k_test", "mAP@200 theo lớp · Flickr15K",
@@ -597,9 +675,10 @@ def main():
             best = h["history"][h["best_epoch"] - 1]
             train_rows.append({"exp": eid, "epoch tốt nhất": h["best_epoch"],
                                "val mAP@200 tốt nhất": best["val"]["mAP@200"],
-                               "val mAP@200 epoch 60": last["val"]["mAP@200"],
+                               "val mAP@200 epoch cuối": last["val"]["mAP@200"],
                                "giảm sau đỉnh": best["val"]["mAP@200"] - last["val"]["mAP@200"],
-                               "L_tri epoch 60": last["l_tri"], "L_cls epoch 60": last["l_cls"]})
+                               "L_tri epoch cuối": last["l_tri"], "L_cls epoch cuối": last["l_cls"],
+                               "số epoch": len(h["history"])})
     train_df = pd.DataFrame(train_rows)
     train_df.to_csv(out / "training.csv", index=False)
 
@@ -665,7 +744,12 @@ def main():
     summary.update({"error_analysis": err})
     json.dump(summary, open(out / "summary.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     wide = main_df.pivot(index="exp", columns="dataset", values="mAP@200")
-    md = build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs)
+    if taus:
+        fig_tau(plt, taus, sel, figs)
+    summary["tau_selection"] = [{k: v for k, v in r.items() if k != "curve"} for r in taus]
+    summary["tau_selected"] = sel["tau"] if sel else None
+    json.dump(summary, open(out / "summary.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    md = build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs, taus, sel)
     (out / "E5_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(wide.round(3).to_string())
     print(f"-> {out}")

@@ -16,26 +16,39 @@
       "git_commit": "512916b"
     },
     "E4": {
-      "label": "E4 +L_cls τ=0.01",
-      "desc": "Cấu hình bài báo, λ=0.5, τ=0.01",
-      "git_commit": "6d8e877"
-    },
-    "E4_tau007": {
       "label": "E4 +L_cls τ=0.07",
-      "desc": "λ=0.5, τ=0.07",
+      "desc": "λ=0.5, τ=0.07 (chọn theo val)",
       "git_commit": "afd7160"
     }
   },
   "error_analysis": {
-    "model": "E4_tau007",
+    "model": "E4",
     "selected_by": "val mAP@200",
     "val_mAP@200": {
       "E3": 0.7749,
-      "E4": 0.7564,
-      "E4_tau007": 0.7807
+      "E4": 0.7807
     },
     "queries_AP@200_zero": 127,
     "queries_AP@200_ge_0.9": 5200,
     "n_queries": 12694
-  }
+  },
+  "tau_selection": [
+    {
+      "tau": 0.01,
+      "folder": "E4_tau001",
+      "val mAP@200 (≤20 epoch)": 0.7395,
+      "epoch": 20,
+      "số epoch đã train": 60,
+      "có kết quả test": true
+    },
+    {
+      "tau": 0.07,
+      "folder": "E4_tau007",
+      "val mAP@200 (≤20 epoch)": 0.7807,
+      "epoch": 10,
+      "số epoch đã train": 60,
+      "có kết quả test": true
+    }
+  ],
+  "tau_selected": 0.07
 }
