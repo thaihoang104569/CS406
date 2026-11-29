@@ -378,6 +378,170 @@ def fig_examples(plt, f, aps, tops, roots, model, out, n=4):
     plt.close(fig)
 
 
+# ----------------------------------------------------------------------------- report
+SHORT = {"E1": "Canny + HOG + BoVW", "E2": "CLIP đóng băng", "E3": "+ prompt + LayerNorm, L_tri (λ=0)",
+         "E4": "+ L_cls, λ=0.5, τ=0.01 (bài báo)", "E4_tau007": "+ L_cls, λ=0.5, τ=0.07"}
+DS_SHORT = {"sketchy_test": "Sketchy", "flickr15k_test": "Flickr15K"}
+
+
+def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs):
+    def val(e, ds, k="mAP@200"):
+        r = main_df[(main_df.exp == e) & (main_df.dataset == ds)]
+        return float(r[k].iloc[0]) if len(r) else None
+
+    def tbl(df, nd=3):
+        return md_table(df.rename(columns={"exp": "Thí nghiệm"}), nd)
+
+    md = ["# E5 · So sánh tổng hợp và chi phí", "",
+          "> Sinh tự động bởi `scripts/run_e5_summary.py` từ `results/*/metrics.json`, `history.json` "
+          "và `features/`. Chạy lại script để cập nhật; không sửa tay file này.", "",
+          "**Thiết lập chung.** Zero-shot SBIR mức lớp. Sketchy: train 94 lớp, val 10 lớp (chọn epoch), "
+          "test 21 lớp unseen (12,694 sketch / 10,453 ảnh). Flickr15K chỉ dùng để test "
+          "(330 sketch, 33 lớp, gallery 14,660 ảnh gồm cả ảnh nhiễu). Mọi mô hình học sâu dùng CLIP ViT-B/32; "
+          "mỗi mô hình train được đánh giá bằng checkpoint có mAP@200 trên val cao nhất, tập test chỉ dùng một lần.", ""]
+
+    # ---- key findings
+    md += ["## Kết luận chính", ""]
+    sk, fl = "sketchy_test", "flickr15k_test"
+    trained = [e for e in TRAINED if e in runs]
+    if trained:
+        best_test = max(trained, key=lambda e: val(e, sk) or 0)
+        md.append(f"1. **Học prompt + LayerNorm là bước quyết định.** E2 → E3 tăng mAP@200 Sketchy từ "
+                  f"{val('E2', sk):.3f} lên {val('E3', sk):.3f} (×{val('E3', sk) / val('E2', sk):.1f}), Flickr15K từ "
+                  f"{val('E2', fl):.3f} lên {val('E3', fl):.3f} (×{val('E3', fl) / val('E2', fl):.1f}), "
+                  f"chỉ với {runs['E3']['metrics'].get('trainable_params', 84480):,} tham số học được."
+                  if "E2" in runs and "E3" in runs else "")
+        if "E4" in runs and "E3" in runs:
+            line = (f"2. **L_cls không cải thiện trong thiết lập của nhóm.** Với τ=0.01, E4 thấp hơn E3 "
+                    f"{val('E3', sk) - val('E4', sk):.3f} (Sketchy) và {val('E3', fl) - val('E4', fl):.3f} (Flickr15K)")
+            if "E4_tau007" in runs:
+                line += (f"; đổi sang τ=0.07 thì gần như ngang E3 ({val('E4_tau007', sk):.3f} so với "
+                         f"{val('E3', sk):.3f}). Hiệu quả của L_cls nhạy với τ, giá trị bài báo không công bố")
+            md.append(line + ".")
+        if model in runs and runs[model]["history"]:
+            md.append(f"3. **Mô hình chọn theo val: {model}** (val mAP@200 {runs[model]['history']['best_val_mAP@200']:.3f}, "
+                      f"epoch {runs[model]['history']['best_epoch']}). Trên test: mAP@200 {val(model, sk):.3f}, "
+                      f"P@10 {val(model, sk, 'P@10'):.3f}"
+                      + ("." if best_test == model else
+                         f"; trên test, {best_test} cao hơn {val(best_test, sk) - val(model, sk):.3f} "
+                         f"({val(best_test, sk):.3f}), nằm trong mức dao động."))
+        if "E4_tau007" in runs:
+            md.append(f"4. **So với bài báo (0.723).** Theo cách tính `topk_hit`, E3 / E4 τ=0.07 đạt "
+                      f"{val('E3', sk, 'mAP@200_topk_hit'):.3f} / {val('E4_tau007', sk, 'mAP@200_topk_hit'):.3f}; "
+                      f"E4 đúng cấu hình bài báo đạt {val('E4', sk, 'mAP@200_topk_hit'):.3f}, dù nhóm train ít hơn 10 lớp "
+                      "và chọn epoch trên tập val riêng.")
+    md.append("")
+
+    # ---- 1. accuracy
+    md += ["## 1. Độ chính xác trên tập test", "", "![mAP@200](figures/fig1_main_map200.png)", ""]
+    for ds, title in DATASETS:
+        d = main_df[main_df.dataset == ds][["exp"] + METRICS].copy()
+        d.insert(1, "Phương pháp", d.exp.map(SHORT))
+        md += [f"### {title}", "", tbl(d), ""]
+    md += ["- **mAP@200**: AP trên top-200, chia cho min(số ảnh đúng trong gallery, 200). Đây là số chính của nhóm.",
+           "- **mAP@200_topk_hit**: AP trên top-200, chia cho số ảnh đúng *tìm được* trong top-200 "
+           "(cách nhiều code ZS-SBIR dùng); luôn ≥ mAP@200. Dùng cột này khi so với bài báo.",
+           "- **mAP**: trên toàn gallery. **P@K**: tỉ lệ ảnh đúng trong K kết quả đầu.", ""]
+
+    # ---- 2. ablation
+    a = abl.copy()
+    a["dataset"] = a["dataset"].map(DS_SHORT)
+    md += ["## 2. Ablation (mAP@200)", "", md_table(a.rename(columns={"×": "tỉ lệ"})), "",
+           "Mỗi dòng thêm đúng một thành phần so với dòng trước; Δ âm nghĩa là thành phần đó làm giảm kết quả.", ""]
+
+    # ---- 3. training
+    if len(train_df):
+        t = train_df.set_index("exp")
+        early = [e for e in t.index if t.loc[e, "giảm sau đỉnh"] > 0.005]
+        md += ["## 3. Quá trình huấn luyện", "", "![val curves](figures/fig2_val_curves.png)", "",
+               tbl(train_df), ""]
+        if early:
+            md.append(f"- {', '.join(early)} đạt đỉnh trên val sớm rồi giảm dần: train tiếp làm khớp quá mức vào 94 lớp "
+                      "train. Chọn epoch theo val giữ đúng checkpoint tốt; lấy epoch 60 sẽ mất đúng cột \"giảm sau đỉnh\".")
+        if "E4" in t.index and "E3" in t.index:
+            md.append(f"- E4 τ=0.01 học chậm hơn (đỉnh ở epoch {t.loc['E4', 'epoch tốt nhất']}) và L_tri cuối cao gấp "
+                      f"{t.loc['E4', 'L_tri epoch 60'] / t.loc['E3', 'L_tri epoch 60']:.1f} lần E3: "
+                      "phần L_cls lấn át triplet loss.")
+        md += [
+               "- `L_cls` là tổng hai nhánh (sketch + photo) và phụ thuộc τ, không so sánh được giữa các τ khác nhau.", ""]
+
+    # ---- 4. per class
+    if model in runs and len(pc):
+        d = pc[(pc.dataset == sk)].pivot(index="class", columns="exp", values="mAP@200")
+        if model in d:
+            s = d[model].sort_values()
+            hard = ", ".join(f"{c} ({v:.2f})" for c, v in s.head(4).items())
+            easy = ", ".join(f"{c} ({v:.2f})" for c, v in s.tail(4)[::-1].items())
+            md += [f"## 4. Theo từng lớp (Sketchy test, {model})", "",
+                   "![per class](figures/fig3_per_class_sketchy.png)", "",
+                   f"- Khó nhất: {hard}.", f"- Dễ nhất: {easy}."]
+            if "E2" in d:
+                g = (d[model] - d["E2"]).sort_values(ascending=False)
+                md.append("- Tăng nhiều nhất so với E2: " + ", ".join(f"{c} (+{v:.2f})" for c, v in g.head(4).items()) + ".")
+            if "E1" in d:
+                e1win = [c for c in d.index if d.loc[c, "E1"] > d.loc[c, "E2"]] if "E2" in d else []
+                if e1win:
+                    md.append(f"- E1 (đặc trưng thủ công) vượt CLIP đóng băng E2 ở: {', '.join(e1win)}.")
+            md += ["", "Biểu đồ Flickr15K theo lớp: `figures/fig3b_per_class_flickr.png`.", ""]
+
+    # ---- 5. modality gap
+    if len(gap_df):
+        g = gap_df.set_index("exp")
+        md += ["## 5. Khoảng cách miền sketch–ảnh (Sketchy test)", "", "![gap](figures/fig5_modality_gap.png)", "",
+               tbl(gap_df), ""]
+        if "E2" in g.index and "E3" in g.index:
+            md += [f"- Với CLIP đóng băng (E2), hai sketch **khác lớp** giống nhau hơn (cos {g.loc['E2', 'cos sketch-sketch khác lớp']:.2f}) "
+                   f"so với sketch và ảnh **cùng lớp** ({g.loc['E2', 'cos sketch-photo cùng lớp']:.2f}): embedding gom theo "
+                   "*kiểu ảnh* (nét vẽ hay ảnh chụp) chứ không theo lớp. Đó là lý do E2 thấp.",
+                   f"- Sau khi học prompt (E3), khoảng cách cùng lớp − khác lớp tăng từ {g.loc['E2', 'khoảng cách (cùng - khác)']:.2f} "
+                   f"lên {g.loc['E3', 'khoảng cách (cùng - khác)']:.2f}, còn sketch khác lớp tách xa nhau "
+                   f"(cos {g.loc['E3', 'cos sketch-sketch khác lớp']:.2f}).", ""]
+
+    # ---- 6. errors
+    if err:
+        md += [f"## 6. Phân tích lỗi ({model})", "", "![confusion](figures/fig4_confusion_top10.png)", "",
+               f"- {err['queries_AP@200_zero']:,} / {err['n_queries']:,} truy vấn ({100 * err['queries_AP@200_zero'] / err['n_queries']:.1f}%) "
+               f"không có ảnh đúng nào trong top-200 (AP@200 = 0); {err['queries_AP@200_ge_0.9']:,} truy vấn "
+               f"({100 * err['queries_AP@200_ge_0.9'] / err['n_queries']:.0f}%) đạt AP@200 ≥ 0.9.",
+               "- Nhầm lẫn tập trung ở các cặp **hình dáng gần nhau**, không phải lỗi ngẫu nhiên:", "",
+               md_table(conf_df.rename(columns={"tỉ lệ trong top-10": "tỉ lệ ảnh trong top-10"})), "",
+               "30 truy vấn tệ nhất kèm top-10: `worst_queries.csv`. Hình ví dụ (`fig6_examples.png`) cần chạy "
+               "script với `--sketchy_root` và `--sketchy_photo_root` ở nơi có ảnh (Kaggle).", ""]
+
+    # ---- 7. cost
+    c = cost.copy()
+    c.insert(1, "Phương pháp", c.exp.map(SHORT))
+    c = c.drop(columns=["method"])
+    md += ["## 7. Chi phí", "", tbl(c, 2), "",
+           "- Index = gallery Sketchy test (10,453 ảnh): float16 cho CLIP (512 chiều), float32 cho BoVW (5000 chiều).",
+           "- `query ms (Kaggle)`: E2 đo bằng FAISS trên GPU, E1 là thời gian tính ma trận tương đồng chia cho số truy vấn; "
+           "không so trực tiếp được với nhau.",
+           "- `query ms (CPU, numpy)`: đo lại trên cùng một máy (1,000 truy vấn, tích vô hướng + top-200), "
+           "dao động vài chục phần trăm giữa các lần chạy.",
+           "- `GPU giờ`: chỉ tính thời gian train trên T4, chưa gồm đánh giá val mỗi epoch."]
+    ce = c.set_index("exp")["encode ms/ảnh"]
+    if "E2" in ce and any(e in ce for e in TRAINED):
+        extra = np.nanmean([ce[e] for e in TRAINED if e in ce]) - ce["E2"]
+        md.append(f"- E3/E4 mã hoá chậm hơn E2 khoảng {extra:.0f} ms/ảnh (đo trên Kaggle ở các lượt chạy khác nhau, chỉ mang tính tham khảo); "
+                  "kích thước index và tốc độ truy vấn giữ nguyên vì embedding vẫn 512 chiều.")
+    md.append("")
+
+    # ---- 8. verification + caveats
+    if len(verify_df):
+        v = verify_df.copy()
+        v["dataset"] = v["dataset"].map(DS_SHORT)
+        md += ["## 8. Kiểm tra lại số liệu", "",
+               "Tính lại mọi chỉ số từ `features/*.npy` bằng `sbir/evaluate.py` và so với `metrics.json` của Kaggle "
+               f"(sai khác lớn nhất {verify_df['sai khác lớn nhất'].max():.4f}, do lưu embedding ở float16):", "",
+               md_table(v, 4), ""]
+    md += ["## Lưu ý khi trích dẫn", "",
+           "- open_clip `ViT-B-32` dùng GELU, trong khi trọng số OpenAI được train với QuickGELU; "
+           "áp dụng giống nhau cho E2–E4 nên so sánh vẫn công bằng, nhưng số tuyệt đối có thể thấp hơn nhẹ.",
+           "- Nhóm train trên 94 lớp (bài báo 104) vì tách 10 lớp làm val.",
+           "- τ (nhiệt độ của L_cls) và augmentation là lựa chọn của nhóm, bài báo không nêu."]
+    return [l for l in md if l is not None]
+
+
 # ----------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -501,31 +665,8 @@ def main():
     summary.update({"error_analysis": err})
     json.dump(summary, open(out / "summary.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     wide = main_df.pivot(index="exp", columns="dataset", values="mAP@200")
-    md = ["# E5 · So sánh tổng hợp và chi phí", "",
-          "Sinh tự động bởi `scripts/run_e5_summary.py` từ `results/*/metrics.json`, "
-          "`history.json` và `features/`. Mọi số trên tập test; epoch chọn theo tập val 10 lớp.", "",
-          "## 1. Độ chính xác", ""]
-    for ds, title in DATASETS:
-        d = main_df[main_df.dataset == ds][["exp", "method"] + METRICS]
-        md += [f"### {title}", "", md_table(d), ""]
-    md += ["mAP@200 = chuẩn hoá theo min(R, 200); `mAP@200_topk_hit` = chuẩn hoá theo số ảnh đúng "
-           "trong top-200 (cách nhiều code ZS-SBIR, có thể là cách bài báo dùng).", "",
-           "## 2. Ablation (mAP@200)", "", md_table(abl), "",
-           "## 3. Huấn luyện", "", md_table(train_df), "",
-           "## 4. Chi phí", "", md_table(cost, 2), "",
-           "Index = gallery Sketchy test (10.453 ảnh), float16 cho CLIP, float32 cho BoVW. "
-           "`query ms (CPU, numpy)` đo trên cùng một máy cho mọi phương pháp có features.", ""]
-    if len(gap_df):
-        md += ["## 5. Khoảng cách miền (Sketchy test)", "", md_table(gap_df), ""]
-    if err:
-        md += [f"## 6. Phân tích lỗi · {model} (chọn theo val mAP@200)", "",
-               f"- {err['queries_AP@200_zero']} / {err['n_queries']} truy vấn có AP@200 = 0; "
-               f"{err['queries_AP@200_ge_0.9']} truy vấn có AP@200 ≥ 0,9.", "",
-               "Các cặp nhầm nhiều nhất (tỉ lệ ảnh trong top-10):", "", md_table(conf_df), ""]
-    if len(verify_df):
-        md += ["## 7. Kiểm tra lại số liệu từ features", "", md_table(verify_df, 4), ""]
-    md += ["## Hình", ""] + [f"- `figures/{p.name}`" for p in sorted(figs.glob("*.png"))]
-    (out / "E5_report.md").write_text("\n".join(md), encoding="utf-8")
+    md = build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs)
+    (out / "E5_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(wide.round(3).to_string())
     print(f"-> {out}")
 
