@@ -1,0 +1,519 @@
+{
+  "generated": "2026-11-29 11:55",
+  "git_head": "4b10d69",
+  "tau_selection": [
+    {
+      "tau": 0.01,
+      "folder": "E4_tau001",
+      "val mAP@200 (≤20 epoch)": 0.7395,
+      "epoch": 20,
+      "số epoch đã train": 60,
+      "có kết quả test": true
+    },
+    {
+      "tau": 0.07,
+      "folder": "E4_tau007",
+      "val mAP@200 (≤20 epoch)": 0.7807,
+      "epoch": 10,
+      "số epoch đã train": 60,
+      "có kết quả test": true
+    }
+  ],
+  "e4_run": "E4_tau007",
+  "recommended_default": "E4",
+  "recommended_reason": "val mAP@200 cao nhất (0.781), đúng quy tắc chọn mô hình theo val.",
+  "galleries": {
+    "sketchy_test": {
+      "split_csv": "data/splits/sketchy_zero_shot_splits.csv",
+      "dataset": "sketchy",
+      "photo_root_kaggle": "/kaggle/input/datasets/hongonthi/sbir-cache-256-photos/sketchy",
+      "sketch_root_kaggle": "/kaggle/input/datasets/hongonthi/sketchyextended/sketchy",
+      "n_photos": 10453,
+      "n_classes": 21,
+      "n_distractor_photos": 0,
+      "split_csv_sha256_12": "a98b8f1f2110"
+    },
+    "flickr15k_test": {
+      "split_csv": "data/splits/flickr15k_splits.csv",
+      "dataset": "flickr15k",
+      "photo_root_kaggle": "/kaggle/input/datasets/hongonthi/sbir-cache-256-photos/flickr15k",
+      "sketch_root_kaggle": "/kaggle/input/datasets/hongonthi/flickr15k/Flickr15K",
+      "n_photos": 14660,
+      "n_classes": 33,
+      "n_distractor_photos": 159,
+      "split_csv_sha256_12": "9fdbf8608e2c"
+    }
+  },
+  "models": [
+    {
+      "id": "E1",
+      "name": "Canny + HOG + BoVW (K=1000, SPM 5000-D)",
+      "encoder": {
+        "type": "bovw",
+        "code": "sbir/traditional (preprocess_sketch → extract_dense_hog → VisualCodebook.compute_spatial_pyramid); xem scripts/run_e1_baseline.py",
+        "weights": [
+          "weights/E1/codebook_k1000.pkl"
+        ],
+        "device": "CPU"
+      },
+      "metrics_file": {
+        "path": "results/E1/metrics.json",
+        "kind": "metrics",
+        "needed_for": "báo cáo",
+        "exists": true,
+        "bytes": 9597,
+        "sha256_12": "fb188fe45992",
+        "git_tracked": true
+      },
+      "git_commit_of_run": "unknown",
+      "test_metrics": {
+        "sketchy_test": {
+          "mAP@200": 0.0542,
+          "mAP@200_topk_hit": 0.2125,
+          "mAP": 0.1061,
+          "P@10": 0.2363
+        },
+        "flickr15k_test": {
+          "mAP@200": 0.1012,
+          "mAP@200_topk_hit": 0.2706,
+          "mAP": 0.1173,
+          "P@10": 0.2976
+        }
+      },
+      "run_config": {
+        "k_words": 1000
+      },
+      "weights": [
+        {
+          "path": "weights/E1/codebook_k1000.pkl",
+          "kind": "weights",
+          "needed_for": "query encoder",
+          "exists": true,
+          "bytes": 2504895,
+          "sha256_12": "a23d2c3d67a0",
+          "git_tracked": true
+        }
+      ],
+      "gallery_features": {
+        "sketchy_test": {
+          "npy": {
+            "path": "features/E1/sketchy_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": false
+          },
+          "csv": {
+            "path": "features/E1/sketchy_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": false
+          },
+          "ok": false,
+          "problems": [
+            "thiếu file features"
+          ]
+        },
+        "flickr15k_test": {
+          "npy": {
+            "path": "features/E1/flickr15k_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": false
+          },
+          "csv": {
+            "path": "features/E1/flickr15k_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": false
+          },
+          "ok": false,
+          "problems": [
+            "thiếu file features"
+          ]
+        }
+      },
+      "problems": [],
+      "warnings": [
+        "metrics.json không ghi git commit",
+        "không có features gallery trên máy → demo phải tự mã hoá gallery (cần ảnh) hoặc tải features/E1/ từ Kaggle"
+      ],
+      "status": "WARN"
+    },
+    {
+      "id": "E2",
+      "name": "CLIP ViT-B/32 đóng băng",
+      "encoder": {
+        "type": "clip_frozen",
+        "code": "sbir/deep/frozen.py FrozenCLIPExtractor",
+        "weights": [],
+        "open_clip": [
+          "ViT-B-32",
+          "openai"
+        ],
+        "device": "CPU/GPU"
+      },
+      "metrics_file": {
+        "path": "results/E2/metrics.json",
+        "kind": "metrics",
+        "needed_for": "báo cáo",
+        "exists": true,
+        "bytes": 11727,
+        "sha256_12": "86ea78e3d1d0",
+        "git_tracked": true
+      },
+      "git_commit_of_run": "3bb90ba",
+      "test_metrics": {
+        "sketchy_test": {
+          "mAP@200": 0.1725,
+          "mAP@200_topk_hit": 0.2996,
+          "mAP": 0.247,
+          "P@10": 0.2725
+        },
+        "flickr15k_test": {
+          "mAP@200": 0.2178,
+          "mAP@200_topk_hit": 0.3077,
+          "mAP": 0.238,
+          "P@10": 0.3227
+        }
+      },
+      "run_config": {
+        "model": "ViT-B-32",
+        "pretrained": "openai",
+        "batch_size": 256
+      },
+      "weights": [],
+      "gallery_features": {
+        "sketchy_test": {
+          "npy": {
+            "path": "features/E2/sketchy_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 10704000,
+            "sha256_12": "a20980235352",
+            "git_tracked": false
+          },
+          "csv": {
+            "path": "features/E2/sketchy_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 397877,
+            "sha256_12": "4837fa8e6a9f",
+            "git_tracked": false
+          },
+          "shape": [
+            10453,
+            512
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
+        },
+        "flickr15k_test": {
+          "npy": {
+            "path": "features/E2/flickr15k_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 15011968,
+            "sha256_12": "6c1ce2061e13",
+            "git_tracked": false
+          },
+          "csv": {
+            "path": "features/E2/flickr15k_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 711063,
+            "sha256_12": "127b8150e35b",
+            "git_tracked": false
+          },
+          "shape": [
+            14660,
+            512
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
+        }
+      },
+      "problems": [],
+      "warnings": [],
+      "status": "OK"
+    },
+    {
+      "id": "E3",
+      "name": "CLIP + prompt + LayerNorm, chỉ L_tri",
+      "encoder": {
+        "type": "prompted_clip",
+        "code": "sbir/deep/prompt_clip.py build_prompted_clip + load_prompt_state_dict(torch.load(ckpt)['prompts'])",
+        "weights": [
+          "checkpoints/E3/prompts_best.pt"
+        ],
+        "open_clip": [
+          "ViT-B-32",
+          "openai"
+        ],
+        "device": "CPU/GPU"
+      },
+      "metrics_file": {
+        "path": "results/E3/metrics.json",
+        "kind": "metrics",
+        "needed_for": "báo cáo",
+        "exists": true,
+        "bytes": 31277,
+        "sha256_12": "f34ec89ab195",
+        "git_tracked": true
+      },
+      "git_commit_of_run": "512916b",
+      "test_metrics": {
+        "sketchy_test": {
+          "mAP@200": 0.6391,
+          "mAP@200_topk_hit": 0.7494,
+          "mAP": 0.6745,
+          "P@10": 0.7636
+        },
+        "flickr15k_test": {
+          "mAP@200": 0.4754,
+          "mAP@200_topk_hit": 0.5545,
+          "mAP": 0.5234,
+          "P@10": 0.5467
+        }
+      },
+      "run_config": {
+        "model": "ViT-B-32",
+        "pretrained": "openai",
+        "lambda_cls": 0.0,
+        "epochs": 60,
+        "lr": 1e-05,
+        "batch_size": 64,
+        "best_epoch": 16,
+        "best_val_mAP@200": 0.7749
+      },
+      "weights": [
+        {
+          "path": "checkpoints/E3/prompts_best.pt",
+          "kind": "checkpoint",
+          "needed_for": "query encoder (prompts + LayerNorm)",
+          "exists": true,
+          "bytes": 373531,
+          "sha256_12": "f41788aea6f9",
+          "git_tracked": true,
+          "torch_zip_ok": true
+        }
+      ],
+      "gallery_features": {
+        "sketchy_test": {
+          "npy": {
+            "path": "features/E3/sketchy_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 10704000,
+            "sha256_12": "1db558b80223",
+            "git_tracked": false
+          },
+          "csv": {
+            "path": "features/E3/sketchy_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 397877,
+            "sha256_12": "4837fa8e6a9f",
+            "git_tracked": false
+          },
+          "shape": [
+            10453,
+            512
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
+        },
+        "flickr15k_test": {
+          "npy": {
+            "path": "features/E3/flickr15k_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 15011968,
+            "sha256_12": "253274bbe96a",
+            "git_tracked": false
+          },
+          "csv": {
+            "path": "features/E3/flickr15k_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 711063,
+            "sha256_12": "127b8150e35b",
+            "git_tracked": false
+          },
+          "shape": [
+            14660,
+            512
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
+        }
+      },
+      "problems": [],
+      "warnings": [],
+      "status": "OK"
+    },
+    {
+      "id": "E4",
+      "name": "CLIP + prompt + LayerNorm + L_cls (τ chọn theo val)",
+      "encoder": {
+        "type": "prompted_clip",
+        "code": "như E3",
+        "weights": [
+          "checkpoints/E4_tau007/prompts_best.pt"
+        ],
+        "open_clip": [
+          "ViT-B-32",
+          "openai"
+        ],
+        "device": "CPU/GPU"
+      },
+      "metrics_file": {
+        "path": "results/E4_tau007/metrics.json",
+        "kind": "metrics",
+        "needed_for": "báo cáo",
+        "exists": true,
+        "bytes": 30158,
+        "sha256_12": "fb27e1eb95f9",
+        "git_tracked": true
+      },
+      "git_commit_of_run": "afd7160",
+      "test_metrics": {
+        "sketchy_test": {
+          "mAP@200": 0.6356,
+          "mAP@200_topk_hit": 0.7498,
+          "mAP": 0.671,
+          "P@10": 0.7675
+        },
+        "flickr15k_test": {
+          "mAP@200": 0.4598,
+          "mAP@200_topk_hit": 0.5389,
+          "mAP": 0.5003,
+          "P@10": 0.5388
+        }
+      },
+      "run_config": {
+        "model": "ViT-B-32",
+        "pretrained": "openai",
+        "lambda_cls": 0.5,
+        "tau": 0.07,
+        "epochs": 60,
+        "lr": 1e-05,
+        "batch_size": 64,
+        "best_epoch": 10,
+        "best_val_mAP@200": 0.7807
+      },
+      "weights": [
+        {
+          "path": "checkpoints/E4_tau007/prompts_best.pt",
+          "kind": "checkpoint",
+          "needed_for": "query encoder (prompts + LayerNorm)",
+          "exists": true,
+          "bytes": 373531,
+          "sha256_12": "76584b64593f",
+          "git_tracked": true,
+          "torch_zip_ok": true
+        }
+      ],
+      "gallery_features": {
+        "sketchy_test": {
+          "npy": {
+            "path": "features/E4_tau007/sketchy_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 10704000,
+            "sha256_12": "a14c71dde905",
+            "git_tracked": false
+          },
+          "csv": {
+            "path": "features/E4_tau007/sketchy_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 397877,
+            "sha256_12": "4837fa8e6a9f",
+            "git_tracked": false
+          },
+          "shape": [
+            10453,
+            512
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
+        },
+        "flickr15k_test": {
+          "npy": {
+            "path": "features/E4_tau007/flickr15k_test_photo.npy",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 15011968,
+            "sha256_12": "bfd3e5ea70ac",
+            "git_tracked": false
+          },
+          "csv": {
+            "path": "features/E4_tau007/flickr15k_test_photo.csv",
+            "kind": "features",
+            "needed_for": "gallery index",
+            "exists": true,
+            "bytes": 711063,
+            "sha256_12": "127b8150e35b",
+            "git_tracked": false
+          },
+          "shape": [
+            14660,
+            512
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
+        }
+      },
+      "problems": [],
+      "warnings": [],
+      "status": "OK"
+    }
+  ]
+}
