@@ -243,7 +243,7 @@ def eval_subset(
 ) -> Dict[str, float]:
     if not np.any(mask):
         return {}
-    metrics, _ = evaluate_retrieval(
+    metrics = evaluate_retrieval(
         sim[mask],
         query_labels[mask],
         gallery_labels,
