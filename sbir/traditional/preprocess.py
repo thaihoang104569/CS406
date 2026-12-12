@@ -137,3 +137,64 @@ def preprocess_sketch(
     kernel = np.ones((3, 3), np.uint8)
     dilated = cv2.dilate(skeleton, kernel, iterations=1)
     return dilated
+
+
+def preprocess_paper_sketch(
+    image: np.ndarray,
+    max_side: int = 800,
+    morph_kernel_size: int = 35,
+    adaptive_block_size: int = 31,
+    adaptive_c: int = 12,
+    min_comp_area: int = 15,
+    target_size: int = 512,
+    bbox_pad_ratio: float = 0.10,
+) -> np.ndarray:
+    """Preprocess a photographed hand-drawn paper sketch into a clean white-background sketch.
+
+    Steps:
+    1. Resize long side to ``max_side`` for scale-consistent morphology.
+    2. Estimate uneven lighting / paper background via large elliptical morphological closing.
+    3. Normalize illumination by dividing by the estimated background.
+    4. Binarize strokes via Gaussian adaptive thresholding.
+    5. Remove small isolated speckles via connected-component filtering.
+    6. Crop & center bounding box with padding, returning 2D uint8 (255 = white bg, 0 = black strokes).
+    """
+    if len(image.shape) == 3:
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    else:
+        gray = image.copy()
+
+    h, w = gray.shape[:2]
+    if max(h, w) > max_side:
+        scale = max_side / float(max(h, w))
+        gray = cv2.resize(
+            gray,
+            (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+            interpolation=cv2.INTER_AREA,
+        )
+
+    blurred = cv2.GaussianBlur(gray, (3, 3), 0)
+
+    k = morph_kernel_size if morph_kernel_size % 2 == 1 else morph_kernel_size + 1
+    morph_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    background = cv2.morphologyEx(blurred, cv2.MORPH_CLOSE, morph_kernel)
+    background = np.maximum(background, 1)
+
+    normalized = cv2.divide(blurred, background, scale=255)
+
+    blk = adaptive_block_size if adaptive_block_size % 2 == 1 else adaptive_block_size + 1
+    blk = max(3, blk)
+    binary_inv = cv2.adaptiveThreshold(
+        normalized,
+        255,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY_INV,
+        blk,
+        adaptive_c,
+    )
+
+    clean_inv = filter_small_components(binary_inv, min_area=min_comp_area)
+    standardized_inv = crop_bbox_pad(
+        clean_inv, target_size=target_size, pad_ratio=bbox_pad_ratio, pad_color=0
+    )
+    return (255 - standardized_inv).astype(np.uint8)
