@@ -134,6 +134,53 @@ def encode_e1_gallery(
     return vecs, items
 
 
+def _load_sketchy_test_photos(sketchy_csv: Path) -> pd.DataFrame:
+    df = pd.read_csv(sketchy_csv)
+    return df[(df["split"] == "test") & (df["item_type"] == "photo")].reset_index(drop=True)
+
+
+def encode_clip_gallery(
+    photos: pd.DataFrame,
+    sketchy_photo_root: Path,
+    preprocess_fn,
+    encode_batch_fn,
+    out_dir: Path,
+    batch_size: int = 128,
+    tag: str = "CLIP",
+) -> Tuple[np.ndarray, pd.DataFrame]:
+    """Encode Sketchy test photos with E2/E4 when precomputed gallery features are absent."""
+    from torch.utils.data import DataLoader, Dataset
+
+    class _PhotoDS(Dataset):
+        def __init__(self, rels: List[str]):
+            self.rels = rels
+
+        def __len__(self) -> int:
+            return len(self.rels)
+
+        def __getitem__(self, i: int):
+            p = sketchy_photo_root / self.rels[i]
+            return preprocess_fn(load_rgb_pil(p))
+
+    ds = _PhotoDS(photos["filepath"].tolist())
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=4, pin_memory=True)
+    print(f"[{tag}] Encoding {len(photos)} Sketchy test gallery photos...")
+    chunks = []
+    done = 0
+    for batch in loader:
+        chunks.append(encode_batch_fn(batch))
+        done += len(batch)
+        if done % 2560 == 0 or done == len(photos):
+            print(f"  [{tag} gallery] {done}/{len(photos)}")
+
+    vecs = np.concatenate(chunks, axis=0).astype(np.float32)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    np.save(out_dir / "sketchy_test_photo.npy", vecs.astype(np.float16))
+    items = photos[["item_id", "category", "filepath"]].copy()
+    items.to_csv(out_dir / "sketchy_test_photo.csv", index=False)
+    return vecs, items
+
+
 def prepare_e6_inputs(df: pd.DataFrame, e6_dir: Path) -> Dict[str, List]:
     """Prepare raw PIL, preprocessed white-bg PIL, and E1 256x256 edge maps."""
     raw_pils: List[Image.Image] = []
@@ -385,11 +432,21 @@ def main() -> None:
         print("[E1] Skipped (missing gallery features or codebook).")
 
     # ---- E2 ----
+    ext = FrozenCLIPExtractor("ViT-B-32", "openai", device=args.device)
     e2_gal = load_gallery(feat_dir, args.e2_folder)
+    if e2_gal is None and args.sketchy_csv and args.sketchy_photo_root:
+        photos_df = _load_sketchy_test_photos(Path(args.sketchy_csv))
+        e2_gal = encode_clip_gallery(
+            photos_df,
+            Path(args.sketchy_photo_root),
+            ext.preprocess,
+            lambda b: ext.encode_image_batch(b).numpy(),
+            feat_dir / args.e2_folder,
+            tag="E2",
+        )
     if e2_gal is not None:
         g_feats, g_items = e2_gal
         g_labels = g_items["category"].to_numpy()
-        ext = FrozenCLIPExtractor("ViT-B-32", "openai", device=args.device)
         q_clean = encode_clip_frozen(ext, inputs["clean_pil"])
         q_raw = encode_clip_frozen(ext, inputs["raw_pil"])
         sim_clean = q_clean @ g_feats.T
@@ -402,21 +459,41 @@ def main() -> None:
         }
         print("[E2]", results["E2"])
     else:
-        print("[E2] Skipped (missing gallery features).")
+        print("[E2] Skipped (missing gallery features and sketchy_csv/sketchy_photo_root).")
 
     # ---- E4 ----
     e4_gal = load_gallery(feat_dir, args.e4_folder)
     e4_ckpt_path = Path(args.e4_ckpt)
     sim_e4 = None
     e4_items = None
-    if e4_gal is not None and e4_ckpt_path.is_file():
-        g_feats, g_items = e4_gal
-        e4_items = g_items
-        g_labels = g_items["category"].to_numpy()
+    if e4_ckpt_path.is_file() and (e4_gal is not None or (args.sketchy_csv and args.sketchy_photo_root)):
         model, _, preprocess_eval = build_prompted_clip("ViT-B-32", "openai", device=args.device)
         ckpt = torch.load(e4_ckpt_path, map_location=args.device, weights_only=False)
         model.load_prompt_state_dict(ckpt["prompts"])
         model.eval()
+
+        if e4_gal is None:
+            photos_df = _load_sketchy_test_photos(Path(args.sketchy_csv))
+
+            @torch.no_grad()
+            def _encode_e4_batch(b: torch.Tensor) -> np.ndarray:
+                b = b.to(args.device, non_blocking=True)
+                with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=args.device.startswith("cuda")):
+                    out = model.encode_photo(b)
+                return out.float().cpu().numpy()
+
+            e4_gal = encode_clip_gallery(
+                photos_df,
+                Path(args.sketchy_photo_root),
+                preprocess_eval,
+                _encode_e4_batch,
+                feat_dir / args.e4_folder,
+                tag="E4",
+            )
+
+        g_feats, g_items = e4_gal
+        e4_items = g_items
+        g_labels = g_items["category"].to_numpy()
 
         q_clean = encode_clip_prompted(model, preprocess_eval, inputs["clean_pil"], args.device)
         q_raw = encode_clip_prompted(model, preprocess_eval, inputs["raw_pil"], args.device)
