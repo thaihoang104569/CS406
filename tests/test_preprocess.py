@@ -13,6 +13,7 @@ from sbir.traditional.preprocess import (
     crop_bbox_pad,
     preprocess_photo,
     preprocess_sketch,
+    preprocess_paper_sketch,
 )
 
 
@@ -112,3 +113,24 @@ def test_preprocess_sketch():
     assert unique_vals.issubset({0, 255})
     # Strokes should be preserved as 255 on 0 background
     assert np.count_nonzero(result) > 0
+
+
+def test_preprocess_paper_sketch():
+    # Simulate a phone photo of paper with uneven lighting gradient (120 -> 240)
+    h, w = 600, 500
+    x_grad = np.linspace(120, 240, w, dtype=np.float32)
+    bg = np.tile(x_grad, (h, 1)).astype(np.uint8)
+    paper = cv2.cvtColor(bg, cv2.COLOR_GRAY2BGR)
+    # Draw dark ink strokes in the middle
+    cv2.circle(paper, (250, 300), 100, (25, 25, 25), thickness=6)
+    cv2.line(paper, (150, 300), (350, 300), (25, 25, 25), thickness=6)
+
+    clean = preprocess_paper_sketch(paper, target_size=256)
+    assert clean.shape == (256, 256)
+    assert clean.dtype == np.uint8
+    assert set(np.unique(clean)).issubset({0, 255})
+    # Background should be mostly white (255), with black strokes (0) present
+    white_ratio = np.mean(clean == 255)
+    black_ratio = np.mean(clean == 0)
+    assert white_ratio > 0.7
+    assert black_ratio > 0.01
