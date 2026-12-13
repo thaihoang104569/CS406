@@ -1,0 +1,409 @@
+{
+  "experiment": "E4_tau003",
+  "git_commit": "cc9d65a",
+  "config": {
+    "exp": "E4_tau003",
+    "config": "/kaggle/working/CS406/configs/deep_e2_e4.yaml",
+    "sketchy_csv": "/kaggle/working/data_prep/splits/sketchy_zero_shot_splits.csv",
+    "sketchy_root": "/kaggle/input/datasets/hongonthi/sketchyextended/sketchy",
+    "sketchy_photo_root": "/kaggle/input/datasets/hongonthi/sbir-cache-256-photos/sketchy",
+    "flickr_csv": "/kaggle/working/data_prep/splits/flickr15k_splits.csv",
+    "flickr_root": "/kaggle/input/datasets/hongonthi/flickr15k/Flickr15K",
+    "flickr_photo_root": "/kaggle/input/datasets/hongonthi/sbir-cache-256-photos/flickr15k",
+    "train_splits": [
+      "train"
+    ],
+    "val_split": "val",
+    "epochs": 60,
+    "lr": 1e-05,
+    "batch_size": 64,
+    "lambda_cls": 0.5,
+    "margin": 0.3,
+    "tau": 0.03,
+    "num_prompts": 3,
+    "deep": false,
+    "no_tune_ln": false,
+    "weight_decay": 0.0,
+    "model": "ViT-B-32",
+    "pretrained": "openai",
+    "workers": 4,
+    "eval_batch_size": 256,
+    "no_amp": false,
+    "seed": 42,
+    "ckpt_dir": "/kaggle/working/checkpoints",
+    "results_dir": "/kaggle/working/results",
+    "feat_dir": "/kaggle/working/features",
+    "resume": "",
+    "eval_test": false,
+    "eval_only": "/kaggle/input/notebooks/anteee231/02-cache-images/checkpoints/E4_tau003/prompts_best.pt",
+    "max_steps": 0,
+    "debug": false,
+    "tune_layernorm": true,
+    "amp": true
+  },
+  "checkpoint": "/kaggle/input/notebooks/anteee231/02-cache-images/checkpoints/E4_tau003/prompts_best.pt",
+  "best_epoch": 53,
+  "best_val_mAP@200": null,
+  "trainable_params": 84480,
+  "history": [],
+  "results": {
+    "sketchy_test": {
+      "visual": {
+        "mAP": 0.7238,
+        "mAP@200": 0.6831,
+        "mAP@200_topk_hit": 0.7819,
+        "P@10": 0.7893,
+        "P@100": 0.7733,
+        "P@200": 0.7502
+      },
+      "per_class_visual": {
+        "bat": {
+          "n_queries": 635,
+          "mAP": 0.5003,
+          "mAP@200": 0.4726,
+          "P@10": 0.6016
+        },
+        "cabin": {
+          "n_queries": 546,
+          "mAP": 0.7851,
+          "mAP@200": 0.7814,
+          "P@10": 0.8643
+        },
+        "cow": {
+          "n_queries": 728,
+          "mAP": 0.6873,
+          "mAP@200": 0.7329,
+          "P@10": 0.8648
+        },
+        "dolphin": {
+          "n_queries": 590,
+          "mAP": 0.8538,
+          "mAP@200": 0.8202,
+          "P@10": 0.8425
+        },
+        "door": {
+          "n_queries": 578,
+          "mAP": 0.4423,
+          "mAP@200": 0.2396,
+          "P@10": 0.44
+        },
+        "giraffe": {
+          "n_queries": 673,
+          "mAP": 0.7956,
+          "mAP@200": 0.7572,
+          "P@10": 0.8288
+        },
+        "helicopter": {
+          "n_queries": 746,
+          "mAP": 0.9259,
+          "mAP@200": 0.8936,
+          "P@10": 0.905
+        },
+        "mouse": {
+          "n_queries": 670,
+          "mAP": 0.7124,
+          "mAP@200": 0.6976,
+          "P@10": 0.7554
+        },
+        "pear": {
+          "n_queries": 575,
+          "mAP": 0.9097,
+          "mAP@200": 0.9057,
+          "P@10": 0.9419
+        },
+        "raccoon": {
+          "n_queries": 735,
+          "mAP": 0.6051,
+          "mAP@200": 0.462,
+          "P@10": 0.5654
+        },
+        "rhinoceros": {
+          "n_queries": 556,
+          "mAP": 0.7371,
+          "mAP@200": 0.6184,
+          "P@10": 0.752
+        },
+        "saw": {
+          "n_queries": 532,
+          "mAP": 0.2738,
+          "mAP@200": 0.1581,
+          "P@10": 0.4259
+        },
+        "scissors": {
+          "n_queries": 558,
+          "mAP": 0.7927,
+          "mAP@200": 0.7742,
+          "P@10": 0.8305
+        },
+        "seagull": {
+          "n_queries": 666,
+          "mAP": 0.6264,
+          "mAP@200": 0.639,
+          "P@10": 0.7664
+        },
+        "skyscraper": {
+          "n_queries": 545,
+          "mAP": 0.8145,
+          "mAP@200": 0.7739,
+          "P@10": 0.8473
+        },
+        "songbird": {
+          "n_queries": 529,
+          "mAP": 0.8295,
+          "mAP@200": 0.7762,
+          "P@10": 0.8815
+        },
+        "sword": {
+          "n_queries": 605,
+          "mAP": 0.7162,
+          "mAP@200": 0.7045,
+          "P@10": 0.9074
+        },
+        "tree": {
+          "n_queries": 533,
+          "mAP": 0.863,
+          "mAP@200": 0.882,
+          "P@10": 0.9257
+        },
+        "wheelchair": {
+          "n_queries": 542,
+          "mAP": 0.8834,
+          "mAP@200": 0.853,
+          "P@10": 0.9277
+        },
+        "windmill": {
+          "n_queries": 598,
+          "mAP": 0.8218,
+          "mAP@200": 0.8233,
+          "P@10": 0.8861
+        },
+        "window": {
+          "n_queries": 554,
+          "mAP": 0.63,
+          "mAP@200": 0.5699,
+          "P@10": 0.8412
+        }
+      },
+      "n_sketches": 12694,
+      "n_photos": 10453,
+      "timing": {
+        "encode_ms_per_image": 20.423
+      }
+    },
+    "flickr15k_test": {
+      "visual": {
+        "mAP": 0.5468,
+        "mAP@200": 0.5037,
+        "mAP@200_topk_hit": 0.5943,
+        "P@10": 0.5861,
+        "P@100": 0.5107,
+        "P@200": 0.4409
+      },
+      "per_class_visual": {
+        "Arc_de_Triomphe": {
+          "n_queries": 10,
+          "mAP": 0.6867,
+          "mAP@200": 0.631,
+          "P@10": 0.68
+        },
+        "Burj_Al_Arab": {
+          "n_queries": 10,
+          "mAP": 0.3054,
+          "mAP@200": 0.3223,
+          "P@10": 0.38
+        },
+        "Colosseum": {
+          "n_queries": 10,
+          "mAP": 0.6197,
+          "mAP@200": 0.536,
+          "P@10": 0.76
+        },
+        "El_Castillo_mexico": {
+          "n_queries": 10,
+          "mAP": 0.9308,
+          "mAP@200": 0.9134,
+          "P@10": 0.88
+        },
+        "London_eye": {
+          "n_queries": 10,
+          "mAP": 0.4747,
+          "mAP@200": 0.8667,
+          "P@10": 0.87
+        },
+        "Oxford_bridge": {
+          "n_queries": 10,
+          "mAP": 0.1385,
+          "mAP@200": 0.0436,
+          "P@10": 0.07
+        },
+        "Pantheon": {
+          "n_queries": 10,
+          "mAP": 0.4956,
+          "mAP@200": 0.3177,
+          "P@10": 0.47
+        },
+        "Pisa_tower": {
+          "n_queries": 10,
+          "mAP": 0.4425,
+          "mAP@200": 0.2625,
+          "P@10": 0.28
+        },
+        "Rome_antica": {
+          "n_queries": 10,
+          "mAP": 0.5396,
+          "mAP@200": 0.4736,
+          "P@10": 0.65
+        },
+        "Shanghai_TV_tower": {
+          "n_queries": 10,
+          "mAP": 0.423,
+          "mAP@200": 0.3501,
+          "P@10": 0.59
+        },
+        "Sydney_Opera": {
+          "n_queries": 10,
+          "mAP": 0.436,
+          "mAP@200": 0.3662,
+          "P@10": 0.48
+        },
+        "Sydney_bridge": {
+          "n_queries": 10,
+          "mAP": 0.1889,
+          "mAP@200": 0.1351,
+          "P@10": 0.48
+        },
+        "Taj_Mahal": {
+          "n_queries": 10,
+          "mAP": 0.3285,
+          "mAP@200": 0.263,
+          "P@10": 0.36
+        },
+        "Temple_of_Heaven_beijing": {
+          "n_queries": 10,
+          "mAP": 0.4381,
+          "mAP@200": 0.2403,
+          "P@10": 0.29
+        },
+        "To-ji_temple": {
+          "n_queries": 10,
+          "mAP": 0.1644,
+          "mAP@200": 0.1595,
+          "P@10": 0.16
+        },
+        "Wild_Goose_Pagoda": {
+          "n_queries": 10,
+          "mAP": 0.4688,
+          "mAP@200": 0.364,
+          "P@10": 0.69
+        },
+        "airplane": {
+          "n_queries": 10,
+          "mAP": 0.8226,
+          "mAP@200": 0.7146,
+          "P@10": 0.84
+        },
+        "bicycle": {
+          "n_queries": 10,
+          "mAP": 0.9998,
+          "mAP@200": 0.9998,
+          "P@10": 1.0
+        },
+        "big_ben": {
+          "n_queries": 10,
+          "mAP": 0.3059,
+          "mAP@200": 0.2086,
+          "P@10": 0.4
+        },
+        "bird": {
+          "n_queries": 10,
+          "mAP": 0.3354,
+          "mAP@200": 0.3078,
+          "P@10": 0.35
+        },
+        "butterfly": {
+          "n_queries": 10,
+          "mAP": 0.9605,
+          "mAP@200": 0.9581,
+          "P@10": 0.97
+        },
+        "duck_swan": {
+          "n_queries": 10,
+          "mAP": 0.9799,
+          "mAP@200": 0.9675,
+          "P@10": 0.93
+        },
+        "eiffel_tower": {
+          "n_queries": 10,
+          "mAP": 0.9479,
+          "mAP@200": 0.9382,
+          "P@10": 0.96
+        },
+        "heart_shape": {
+          "n_queries": 10,
+          "mAP": 0.9234,
+          "mAP@200": 0.9201,
+          "P@10": 1.0
+        },
+        "horse": {
+          "n_queries": 10,
+          "mAP": 0.8757,
+          "mAP@200": 0.8756,
+          "P@10": 0.88
+        },
+        "koeln_dom": {
+          "n_queries": 10,
+          "mAP": 0.0557,
+          "mAP@200": 0.0128,
+          "P@10": 0.02
+        },
+        "notre_dame_paris": {
+          "n_queries": 10,
+          "mAP": 0.1043,
+          "mAP@200": 0.0014,
+          "P@10": 0.03
+        },
+        "rock_mountain": {
+          "n_queries": 10,
+          "mAP": 0.3449,
+          "mAP@200": 0.335,
+          "P@10": 0.57
+        },
+        "starfish": {
+          "n_queries": 10,
+          "mAP": 0.9792,
+          "mAP@200": 0.9766,
+          "P@10": 1.0
+        },
+        "sunflower": {
+          "n_queries": 10,
+          "mAP": 0.9054,
+          "mAP@200": 0.8992,
+          "P@10": 0.94
+        },
+        "sunset_sunrise": {
+          "n_queries": 10,
+          "mAP": 0.9059,
+          "mAP@200": 0.928,
+          "P@10": 0.93
+        },
+        "tower_bridge": {
+          "n_queries": 10,
+          "mAP": 0.2943,
+          "mAP@200": 0.1278,
+          "P@10": 0.16
+        },
+        "tree": {
+          "n_queries": 10,
+          "mAP": 0.2229,
+          "mAP@200": 0.2066,
+          "P@10": 0.27
+        }
+      },
+      "n_sketches": 330,
+      "n_photos": 14660,
+      "timing": {
+        "encode_ms_per_image": 21.931
+      }
+    }
+  }
+}

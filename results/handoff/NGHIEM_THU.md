@@ -1,6 +1,6 @@
 # Nghiệm thu output E1–E4 (input cho demo / E6)
 
-> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 16:19 (commit `b0748e6`). Bản máy đọc: `results/handoff/manifest.json`.
+> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 17:18 (commit `cc9d65a`). Bản máy đọc: `results/handoff/manifest.json`.
 
 ## 1. Tổng quan
 
@@ -9,9 +9,9 @@
 | **E1** Canny + HOG + BoVW (K=1000, SPM 5000-D) | ⚠️ WARN | 0.0542 | 0.2363 | 0.1012 | `weights/E1/codebook_k1000.pkl` | sketchy, flickr15k |
 | **E2** CLIP ViT-B/32 đóng băng | ✅ OK | 0.1725 | 0.2725 | 0.2178 | open_clip ViT-B-32/openai | sketchy, flickr15k |
 | **E3** CLIP + prompt + LayerNorm, chỉ L_tri | ✅ OK | 0.6391 | 0.7636 | 0.4754 | open_clip ViT-B-32/openai + `checkpoints/E3/prompts_best.pt` | sketchy, flickr15k |
-| **E4** CLIP + prompt + LayerNorm + L_cls (τ chọn theo val) | ✅ OK | 0.6356 | 0.7675 | 0.4598 | open_clip ViT-B-32/openai + `checkpoints/E4_tau007/prompts_best.pt` | sketchy, flickr15k |
+| **E4** CLIP + prompt + LayerNorm + L_cls (τ chọn theo val) | ✅ OK | 0.6831 | 0.7893 | 0.5037 | open_clip ViT-B-32/openai + `checkpoints/E4_tau003/prompts_best.pt` | sketchy, flickr15k |
 
-**Mô hình mặc định cho demo: E4** — val mAP@200 cao nhất (0.781), đúng quy tắc chọn mô hình theo val.
+**Mô hình mặc định cho demo: E4** — val mAP@200 cao nhất (0.789), đúng quy tắc chọn mô hình theo val.
 
 ## 2. Chi tiết từng file
 
@@ -28,10 +28,10 @@
 | E3 | `checkpoints/E3/prompts_best.pt` | checkpoint | 0.4 MB | ✓ | có, checkpoint hợp lệ |
 | E3 | `features/E3/sketchy_test_photo.npy` (+ .csv) | features | 10.7 MB | chỉ trên máy | 10,453 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
 | E3 | `features/E3/flickr15k_test_photo.npy` (+ .csv) | features | 15.0 MB | chỉ trên máy | 14,660 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
-| E4 | `results/E4_tau007/metrics.json` | metrics | 30 KB | ✓ | có |
-| E4 | `checkpoints/E4_tau007/prompts_best.pt` | checkpoint | 0.4 MB | ✓ | có, checkpoint hợp lệ |
-| E4 | `features/E4_tau007/sketchy_test_photo.npy` (+ .csv) | features | 10.7 MB | chỉ trên máy | 10,453 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
-| E4 | `features/E4_tau007/flickr15k_test_photo.npy` (+ .csv) | features | 15.0 MB | chỉ trên máy | 14,660 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
+| E4 | `results/E4_tau003/metrics.json` | metrics | 10 KB | chỉ trên máy | có |
+| E4 | `checkpoints/E4_tau003/prompts_best.pt` | checkpoint | 0.4 MB | ✓ | có, checkpoint hợp lệ |
+| E4 | `features/E4_tau003/sketchy_test_photo.npy` (+ .csv) | features | 10.7 MB | chỉ trên máy | 10,453 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
+| E4 | `features/E4_tau003/flickr15k_test_photo.npy` (+ .csv) | features | 15.0 MB | chỉ trên máy | 14,660 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
 
 ## 3. Cấu hình của lượt chạy
 
@@ -40,7 +40,7 @@
 | E1 | `unknown` | k_words=1000 |
 | E2 | `3bb90ba` | model=ViT-B-32, pretrained=openai, batch_size=256 |
 | E3 | `512916b` | model=ViT-B-32, pretrained=openai, lambda_cls=0.0, epochs=60, lr=1e-05, batch_size=64, best_epoch=16, best_val_mAP@200=0.7749 |
-| E4 | `afd7160` | model=ViT-B-32, pretrained=openai, lambda_cls=0.5, tau=0.07, epochs=60, lr=1e-05, batch_size=64, best_epoch=10, best_val_mAP@200=0.7807 |
+| E4 | `cc9d65a` | model=ViT-B-32, pretrained=openai, lambda_cls=0.5, tau=0.03, epochs=60, lr=1e-05, batch_size=64, best_epoch=53, best_val_mAP@200=0.7888 |
 
 ## 4. Gallery dùng chung
 

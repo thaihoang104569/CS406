@@ -3,5 +3,5 @@ E1 → E2,Học sâu thay đặc trưng thủ công,sketchy_test,0.0542127433655
 E1 → E2,Học sâu thay đặc trưng thủ công,flickr15k_test,0.10118318919362687,0.2178,0.11661681080637312,2.152531480137595
 E2 → E3,"+ prompt, LayerNorm, triplet",sketchy_test,0.1725,0.6391,0.4666,3.7049275362318843
 E2 → E3,"+ prompt, LayerNorm, triplet",flickr15k_test,0.2178,0.4754,0.2576,2.1827364554637283
-E3 → E4,"+ L_cls (λ=0.5, τ chọn theo val)",sketchy_test,0.6391,0.6356,-0.0034999999999999476,0.9945235487404163
-E3 → E4,"+ L_cls (λ=0.5, τ chọn theo val)",flickr15k_test,0.4754,0.4598,-0.015600000000000003,0.9671855279764409
+E3 → E4,"+ L_cls (λ=0.5, τ chọn theo val)",sketchy_test,0.6391,0.6831,0.04400000000000004,1.0688468158347677
+E3 → E4,"+ L_cls (λ=0.5, τ chọn theo val)",flickr15k_test,0.4754,0.5037,0.028300000000000047,1.0595288178376105

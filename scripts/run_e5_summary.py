@@ -611,8 +611,8 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
            "áp dụng giống nhau cho E2–E4 nên so sánh vẫn công bằng, nhưng số tuyệt đối có thể thấp hơn nhẹ.",
            "- Nhóm train trên 94 lớp (bài báo 104) vì tách 10 lớp làm val.",
            "- τ (nhiệt độ của L_cls) và augmentation là lựa chọn của nhóm, bài báo không nêu. "
-           "τ=0.01 (giá trị thử đầu tiên) từng được đánh giá trên test trước khi có quy trình chọn τ theo val; "
-           "kết quả đó không dùng để chọn τ và không báo cáo ở đây."]
+           "Hai giá trị thử trước (τ=0.01 và τ=0.07) từng được đánh giá trên test trước khi có quy trình chọn τ "
+           "theo val; các kết quả đó không dùng để chọn τ (τ=0.03 thắng thuần theo val) và không báo cáo ở đây."]
     return [l for l in md if l is not None]
 
 
