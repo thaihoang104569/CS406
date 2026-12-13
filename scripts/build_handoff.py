@@ -163,7 +163,11 @@ def check_model(spec, ref_csv_hash):
             entry["run_config"].pop("tau", None)  # tau only matters for L_cls
         if "best_epoch" in m:
             entry["run_config"]["best_epoch"] = m["best_epoch"]
-            entry["run_config"]["best_val_mAP@200"] = m.get("best_val_mAP@200")
+            best_val = m.get("best_val_mAP@200")
+            hist = m_path.with_name("history.json")
+            if best_val is None and hist.exists():  # test-only run (--eval_only): val curve lives in history.json
+                best_val = json.load(open(hist, encoding="utf-8")).get("best_val_mAP@200")
+            entry["run_config"]["best_val_mAP@200"] = best_val
         if not entry["test_metrics"]:
             problems.append("metrics.json không có kết quả test")
         if m.get("git_commit") in (None, "unknown"):

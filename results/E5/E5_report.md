@@ -7,9 +7,9 @@
 ## Kết luận chính
 
 1. **Học prompt + LayerNorm là bước quyết định.** E2 → E3 tăng mAP@200 Sketchy từ 0.172 lên 0.639 (×3.7), Flickr15K từ 0.218 lên 0.475 (×2.2), chỉ với 84,480 tham số học được.
-2. **L_cls không cải thiện trong thiết lập của nhóm.** Với τ=0.07 (chọn theo val trong 2 giá trị), E4 − E3 = -0.003 trên Sketchy và -0.016 trên Flickr15K. Bài báo không công bố τ, và val thay đổi rõ theo τ (xem mục chọn τ).
-3. **Mô hình chọn theo val: E4** (val mAP@200 0.781, epoch 10). Trên test: mAP@200 0.636, P@10 0.767; trên test, E3 cao hơn 0.003 (0.639), nằm trong mức dao động.
-4. **So với bài báo (0.723).** Theo cách tính `topk_hit`, E3 / E4 đạt 0.749 / 0.750, dù nhóm train ít hơn 10 lớp và chọn epoch, τ trên tập val riêng.
+2. **L_cls cải thiện kết quả.** Với τ=0.03 (chọn theo val trong 6 giá trị), E4 − E3 = +0.044 trên Sketchy và +0.028 trên Flickr15K. Bài báo không công bố τ, và val thay đổi rõ theo τ (xem mục chọn τ).
+3. **Mô hình chọn theo val: E4** (val mAP@200 0.789, epoch 53). Trên test: mAP@200 0.683, P@10 0.789.
+4. **So với bài báo (0.723).** Theo cách tính `topk_hit`, E3 / E4 đạt 0.749 / 0.782, dù nhóm train ít hơn 10 lớp và chọn epoch, τ trên tập val riêng.
 
 ## 1. Độ chính xác trên tập test
 
@@ -22,7 +22,7 @@
 | E1 | Canny + HOG + BoVW | 0.106 | 0.054 | 0.213 | 0.236 | 0.166 | 0.146 |
 | E2 | CLIP đóng băng | 0.247 | 0.172 | 0.300 | 0.273 | 0.272 | 0.291 |
 | E3 | + prompt + LayerNorm, L_tri (λ=0) | 0.674 | 0.639 | 0.749 | 0.764 | 0.738 | 0.711 |
-| E4 | + L_cls, λ=0.5, τ chọn theo val | 0.671 | 0.636 | 0.750 | 0.767 | 0.737 | 0.709 |
+| E4 | + L_cls, λ=0.5, τ chọn theo val | 0.724 | 0.683 | 0.782 | 0.789 | 0.773 | 0.750 |
 
 ### Flickr15K (33 lớp)
 
@@ -31,7 +31,7 @@
 | E1 | Canny + HOG + BoVW | 0.117 | 0.101 | 0.271 | 0.298 | 0.207 | 0.172 |
 | E2 | CLIP đóng băng | 0.238 | 0.218 | 0.308 | 0.323 | 0.241 | 0.202 |
 | E3 | + prompt + LayerNorm, L_tri (λ=0) | 0.523 | 0.475 | 0.554 | 0.547 | 0.479 | 0.417 |
-| E4 | + L_cls, λ=0.5, τ chọn theo val | 0.500 | 0.460 | 0.539 | 0.539 | 0.458 | 0.399 |
+| E4 | + L_cls, λ=0.5, τ chọn theo val | 0.547 | 0.504 | 0.594 | 0.586 | 0.511 | 0.441 |
 
 - **mAP@200**: AP trên top-200, chia cho min(số ảnh đúng trong gallery, 200). Đây là số chính của nhóm.
 - **mAP@200_topk_hit**: AP trên top-200, chia cho số ảnh đúng *tìm được* trong top-200 (cách nhiều code ZS-SBIR dùng); luôn ≥ mAP@200. Dùng cột này khi so với bài báo.
@@ -45,8 +45,8 @@
 | E1 → E2 | Học sâu thay đặc trưng thủ công | Flickr15K | 0.101 | 0.218 | 0.117 | 2.153 |
 | E2 → E3 | + prompt, LayerNorm, triplet | Sketchy | 0.172 | 0.639 | 0.467 | 3.705 |
 | E2 → E3 | + prompt, LayerNorm, triplet | Flickr15K | 0.218 | 0.475 | 0.258 | 2.183 |
-| E3 → E4 | + L_cls (λ=0.5, τ chọn theo val) | Sketchy | 0.639 | 0.636 | -0.003 | 0.995 |
-| E3 → E4 | + L_cls (λ=0.5, τ chọn theo val) | Flickr15K | 0.475 | 0.460 | -0.016 | 0.967 |
+| E3 → E4 | + L_cls (λ=0.5, τ chọn theo val) | Sketchy | 0.639 | 0.683 | 0.044 | 1.069 |
+| E3 → E4 | + L_cls (λ=0.5, τ chọn theo val) | Flickr15K | 0.475 | 0.504 | 0.028 | 1.060 |
 
 Mỗi dòng thêm đúng một thành phần so với dòng trước; Δ âm nghĩa là thành phần đó làm giảm kết quả.
 
@@ -57,30 +57,34 @@ Mỗi dòng thêm đúng một thành phần so với dòng trước; Δ âm ngh
 | Thí nghiệm | epoch tốt nhất | val mAP@200 tốt nhất | val mAP@200 epoch cuối | giảm sau đỉnh | L_tri epoch cuối | L_cls epoch cuối | số epoch |
 |---|---|---|---|---|---|---|---|
 | E3 | 16 | 0.775 | 0.764 | 0.011 | 0.029 | 0.000 | 60 |
-| E4 | 10 | 0.781 | 0.760 | 0.020 | 0.024 | 3.307 | 60 |
+| E4 | 53 | 0.789 | 0.788 | 0.000 | 0.028 | 1.260 | 60 |
 
-- E3, E4 đạt đỉnh trên val sớm rồi giảm dần: train tiếp làm khớp quá mức vào 94 lớp train. Chọn epoch theo val giữ đúng checkpoint tốt; lấy epoch cuối sẽ mất đúng cột "giảm sau đỉnh".
+- E3 đạt đỉnh trên val sớm rồi giảm dần: train tiếp làm khớp quá mức vào 94 lớp train. Chọn epoch theo val giữ đúng checkpoint tốt; lấy epoch cuối sẽ mất đúng cột "giảm sau đỉnh".
 - `L_cls` là tổng hai nhánh (sketch + photo) và phụ thuộc τ, không so sánh được giữa các τ khác nhau.
 
 ### Chọn nhiệt độ τ của L_cls (chỉ dùng tập val)
 
 ![tau](figures/fig2b_tau_selection.png)
 
-| tau | val mAP@200 (≤20 epoch) | epoch | số epoch đã train | chọn |
+| tau | val mAP@200 (≤60 epoch) | epoch | số epoch đã train | chọn |
 |---|---|---|---|---|
-| 0.01 | 0.740 | 20 | 60 |  |
-| 0.07 | 0.781 | 10 | 60 | ✓ |
+| 0.01 | 0.756 | 52 | 60 |  |
+| 0.03 | 0.789 | 53 | 60 | ✓ |
+| 0.05 | 0.780 | 16 | 60 |  |
+| 0.07 | 0.781 | 10 | 60 |  |
+| 0.1 | 0.780 | 10 | 60 |  |
+| 0.2 | 0.779 | 10 | 60 |  |
 
-- Bài báo không công bố τ và code công khai không có L_cls, nên τ là siêu tham số nhóm phải chọn. Mỗi τ được so bằng mAP@200 tốt nhất trên val trong 20 epoch đầu; tập test không được dùng.
-- Chọn **τ=0.07**; chỉ τ này được đánh giá trên test và báo cáo là E4.
+- Bài báo không công bố τ và code công khai không có L_cls, nên τ là siêu tham số nhóm phải chọn. Mỗi τ được so bằng mAP@200 tốt nhất trên val trong 60 epoch đầu; tập test không được dùng.
+- Chọn **τ=0.03**; chỉ τ này được đánh giá trên test và báo cáo là E4.
 
 ## 4. Theo từng lớp (Sketchy test, E4)
 
 ![per class](figures/fig3_per_class_sketchy.png)
 
-- Khó nhất: saw (0.10), door (0.23), bat (0.41), raccoon (0.43).
-- Dễ nhất: pear (0.89), tree (0.87), scissors (0.81), wheelchair (0.79).
-- Tăng nhiều nhất so với E2: pear (+0.72), cabin (+0.68), windmill (+0.67), helicopter (+0.66).
+- Khó nhất: saw (0.16), door (0.24), raccoon (0.46), bat (0.47).
+- Dễ nhất: pear (0.91), helicopter (0.89), tree (0.88), wheelchair (0.85).
+- Tăng nhiều nhất so với E2: helicopter (+0.78), cabin (+0.77), songbird (+0.75), skyscraper (+0.74).
 - E1 (đặc trưng thủ công) vượt CLIP đóng băng E2 ở: door, pear, saw, window.
 
 Biểu đồ Flickr15K theo lớp: `figures/fig3b_per_class_flickr.png`.
@@ -93,7 +97,7 @@ Biểu đồ Flickr15K theo lớp: `figures/fig3b_per_class_flickr.png`.
 |---|---|---|---|---|
 | E2 | 0.658 | 0.584 | 0.074 | 0.808 |
 | E3 | 0.468 | 0.139 | 0.329 | 0.245 |
-| E4 | 0.473 | 0.170 | 0.303 | 0.274 |
+| E4 | 0.481 | 0.059 | 0.422 | 0.095 |
 
 - Với CLIP đóng băng (E2), hai sketch **khác lớp** giống nhau hơn (cos 0.81) so với sketch và ảnh **cùng lớp** (0.66): embedding gom theo *kiểu ảnh* (nét vẽ hay ảnh chụp) chứ không theo lớp. Đó là lý do E2 thấp.
 - Sau khi học prompt (E3), khoảng cách cùng lớp − khác lớp tăng từ 0.07 lên 0.33, còn sketch khác lớp tách xa nhau (cos 0.25).
@@ -102,23 +106,23 @@ Biểu đồ Flickr15K theo lớp: `figures/fig3b_per_class_flickr.png`.
 
 ![confusion](figures/fig4_confusion_top10.png)
 
-- 127 / 12,694 truy vấn (1.0%) không có ảnh đúng nào trong top-200 (AP@200 = 0); 5,200 truy vấn (41%) đạt AP@200 ≥ 0.9.
+- 146 / 12,694 truy vấn (1.2%) không có ảnh đúng nào trong top-200 (AP@200 = 0); 5,909 truy vấn (47%) đạt AP@200 ≥ 0.9.
 - Nhầm lẫn tập trung ở các cặp **hình dáng gần nhau**, không phải lỗi ngẫu nhiên:
 
 | sketch lớp | nhầm sang | tỉ lệ ảnh trong top-10 |
 |---|---|---|
-| door | window | 0.418 |
-| saw | sword | 0.343 |
-| songbird | seagull | 0.235 |
-| rhinoceros | cow | 0.186 |
-| saw | scissors | 0.176 |
-| window | door | 0.144 |
-| raccoon | rhinoceros | 0.120 |
-| raccoon | cow | 0.095 |
-| dolphin | seagull | 0.093 |
-| cow | rhinoceros | 0.090 |
-| raccoon | mouse | 0.088 |
-| cabin | door | 0.084 |
+| door | window | 0.520 |
+| saw | sword | 0.386 |
+| rhinoceros | cow | 0.214 |
+| window | door | 0.134 |
+| raccoon | mouse | 0.127 |
+| saw | scissors | 0.125 |
+| songbird | seagull | 0.107 |
+| giraffe | cow | 0.089 |
+| raccoon | cow | 0.085 |
+| seagull | songbird | 0.085 |
+| dolphin | seagull | 0.084 |
+| cow | rhinoceros | 0.078 |
 
 30 truy vấn tệ nhất kèm top-10: `worst_queries.csv`. Hình ví dụ (`fig6_examples.png`) cần chạy script với `--sketchy_root` và `--sketchy_photo_root` ở nơi có ảnh (Kaggle).
 
@@ -126,10 +130,10 @@ Biểu đồ Flickr15K theo lớp: `figures/fig3b_per_class_flickr.png`.
 
 | Thí nghiệm | Phương pháp | dim | tham số học | train | GPU giờ | epoch chọn | encode ms/ảnh | index MB | query ms (Kaggle) | query ms (CPU, numpy) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E1 | Canny + HOG + BoVW | 5000 | codebook K=1000 (k-means) | k-means, CPU | 0.00 |  |  | 209.06 | 1.82 |  |
-| E2 | CLIP đóng băng | 512 | 0 | không | 0.00 |  | 13.19 | 10.70 | 0.01 | 0.12 |
-| E3 | + prompt + LayerNorm, L_tri (λ=0) | 512 | 84,480 | 60 epoch, T4 | 7.30 | 16 | 19.34 | 10.70 |  | 0.11 |
-| E4 | + L_cls, λ=0.5, τ chọn theo val | 512 | 84,480 | 60 epoch, T4 | 7.56 | 10 | 20.11 | 10.70 |  | 0.08 |
+| E1 | Canny + HOG + BoVW | 5000 | codebook K=1000 (k-means) | k-means, CPU | 0.00 |  |  | 209.06 | 1.82 | 0.58 |
+| E2 | CLIP đóng băng | 512 | 0 | không | 0.00 |  | 13.19 | 10.70 | 0.01 | 0.28 |
+| E3 | + prompt + LayerNorm, L_tri (λ=0) | 512 | 84,480 | 60 epoch, T4 | 7.30 | 16 | 19.34 | 10.70 |  | 0.28 |
+| E4 | + L_cls, λ=0.5, τ chọn theo val | 512 | 84,480 | 60 epoch, T4 | 6.71 | 53 | 20.42 | 10.70 |  | 0.25 |
 
 - Index = gallery Sketchy test (10,453 ảnh): float16 cho CLIP (512 chiều), float32 cho BoVW (5000 chiều).
 - `query ms (Kaggle)`: E2 đo bằng FAISS trên GPU, E1 là thời gian tính ma trận tương đồng chia cho số truy vấn; không so trực tiếp được với nhau.
@@ -147,11 +151,11 @@ Tính lại mọi chỉ số từ `features/*.npy` bằng `sbir/evaluate.py` và
 | E2 | Flickr15K | 0.2178 | 0.2178 | 0.0003 | có |
 | E3 | Sketchy | 0.6391 | 0.6391 | 0.0000 | có |
 | E3 | Flickr15K | 0.4754 | 0.4754 | 0.0001 | có |
-| E4 | Sketchy | 0.6356 | 0.6356 | 0.0000 | có |
-| E4 | Flickr15K | 0.4598 | 0.4598 | 0.0000 | có |
+| E4 | Sketchy | 0.6831 | 0.6831 | 0.0000 | có |
+| E4 | Flickr15K | 0.5037 | 0.5037 | 0.0003 | có |
 
 ## Lưu ý khi trích dẫn
 
 - open_clip `ViT-B-32` dùng GELU, trong khi trọng số OpenAI được train với QuickGELU; áp dụng giống nhau cho E2–E4 nên so sánh vẫn công bằng, nhưng số tuyệt đối có thể thấp hơn nhẹ.
 - Nhóm train trên 94 lớp (bài báo 104) vì tách 10 lớp làm val.
-- τ (nhiệt độ của L_cls) và augmentation là lựa chọn của nhóm, bài báo không nêu. τ=0.01 (giá trị thử đầu tiên) từng được đánh giá trên test trước khi có quy trình chọn τ theo val; kết quả đó không dùng để chọn τ và không báo cáo ở đây.
+- τ (nhiệt độ của L_cls) và augmentation là lựa chọn của nhóm, bài báo không nêu. Hai giá trị thử trước (τ=0.01 và τ=0.07) từng được đánh giá trên test trước khi có quy trình chọn τ theo val; các kết quả đó không dùng để chọn τ (τ=0.03 thắng thuần theo val) và không báo cáo ở đây.

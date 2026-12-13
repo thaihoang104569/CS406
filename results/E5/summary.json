@@ -16,9 +16,9 @@
       "git_commit": "512916b"
     },
     "E4": {
-      "label": "E4 +L_cls τ=0.07",
-      "desc": "λ=0.5, τ=0.07 (chọn theo val)",
-      "git_commit": "afd7160"
+      "label": "E4 +L_cls τ=0.03",
+      "desc": "λ=0.5, τ=0.03 (chọn theo val)",
+      "git_commit": "cc9d65a"
     }
   },
   "error_analysis": {
@@ -26,29 +26,61 @@
     "selected_by": "val mAP@200",
     "val_mAP@200": {
       "E3": 0.7749,
-      "E4": 0.7807
+      "E4": 0.7888
     },
-    "queries_AP@200_zero": 127,
-    "queries_AP@200_ge_0.9": 5200,
+    "queries_AP@200_zero": 146,
+    "queries_AP@200_ge_0.9": 5909,
     "n_queries": 12694
   },
   "tau_selection": [
     {
       "tau": 0.01,
       "folder": "E4_tau001",
-      "val mAP@200 (≤20 epoch)": 0.7395,
-      "epoch": 20,
+      "val mAP@200 (≤60 epoch)": 0.7564,
+      "epoch": 52,
       "số epoch đã train": 60,
       "có kết quả test": true
     },
     {
+      "tau": 0.03,
+      "folder": "E4_tau003",
+      "val mAP@200 (≤60 epoch)": 0.7888,
+      "epoch": 53,
+      "số epoch đã train": 60,
+      "có kết quả test": true
+    },
+    {
+      "tau": 0.05,
+      "folder": "E4_tau005",
+      "val mAP@200 (≤60 epoch)": 0.7804,
+      "epoch": 16,
+      "số epoch đã train": 60,
+      "có kết quả test": false
+    },
+    {
       "tau": 0.07,
       "folder": "E4_tau007",
-      "val mAP@200 (≤20 epoch)": 0.7807,
+      "val mAP@200 (≤60 epoch)": 0.7807,
       "epoch": 10,
       "số epoch đã train": 60,
       "có kết quả test": true
+    },
+    {
+      "tau": 0.1,
+      "folder": "E4_tau010",
+      "val mAP@200 (≤60 epoch)": 0.7802,
+      "epoch": 10,
+      "số epoch đã train": 60,
+      "có kết quả test": false
+    },
+    {
+      "tau": 0.2,
+      "folder": "E4_tau020",
+      "val mAP@200 (≤60 epoch)": 0.7794,
+      "epoch": 10,
+      "số epoch đã train": 60,
+      "có kết quả test": false
     }
   ],
-  "tau_selected": 0.07
+  "tau_selected": 0.03
 }
