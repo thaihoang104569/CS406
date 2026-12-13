@@ -37,6 +37,17 @@
 - **mAP@200_topk_hit**: AP trên top-200, chia cho số ảnh đúng *tìm được* trong top-200 (cách nhiều code ZS-SBIR dùng); luôn ≥ mAP@200. Dùng cột này khi so với bài báo.
 - **mAP**: trên toàn gallery. **P@K**: tỉ lệ ảnh đúng trong K kết quả đầu.
 
+### MRR (Mean Reciprocal Rank)
+
+| Thí nghiệm | Phương pháp | Sketchy | Flickr15K |
+|---|---|---|---|
+| E1 | Canny + HOG + BoVW | 0.414 | 0.490 |
+| E2 | CLIP đóng băng | 0.400 | 0.400 |
+| E3 | + prompt + LayerNorm, L_tri (λ=0) | 0.829 | 0.614 |
+| E4 | + L_cls, λ=0.5, τ chọn theo val | 0.842 | 0.647 |
+
+MRR = trung bình của 1 / (vị trí của ảnh đúng **đầu tiên**). MRR = 1 nghĩa là ảnh đầu tiên luôn đúng lớp; 0,5 nghĩa là trung bình ảnh đúng đầu tiên nằm ở vị trí thứ 2. Tính lại từ `features/`.
+
 ## 2. Ablation (mAP@200)
 
 | bước | thay đổi | dataset | trước | sau | Δ | tỉ lệ |
@@ -124,16 +135,34 @@ Biểu đồ Flickr15K theo lớp: `figures/fig3b_per_class_flickr.png`.
 | dolphin | seagull | 0.084 |
 | cow | rhinoceros | 0.078 |
 
-30 truy vấn tệ nhất kèm top-10: `worst_queries.csv`. Hình ví dụ (`fig6_examples.png`) cần chạy script với `--sketchy_root` và `--sketchy_photo_root` ở nơi có ảnh (Kaggle).
+30 truy vấn tệ nhất kèm top-10: `worst_queries.csv`.
+
+### Ví dụ: tốt, chưa tốt, sai hoàn toàn
+
+![examples](figures/fig6_examples.png)
+
+| nhóm | query | lớp | AP@200 | top-8 |
+|---|---|---|---|---|
+| Tốt | sketchy/sketch/helicopter/n03512147_6384-4 | helicopter | 1.000 | helicopter, helicopter, helicopter, helicopter, helicopter, helicopter, helicopter, helicopter |
+| Tốt | sketchy/sketch/cabin/n03686924_3639-3 | cabin | 0.949 | cabin, cabin, cabin, cabin, cabin, cabin, cabin, cabin |
+| Tốt | sketchy/sketch/scissors/n04148054_13433-4 | scissors | 1.000 | scissors, scissors, scissors, scissors, scissors, scissors, scissors, scissors |
+| Chưa tốt | sketchy/sketch/seagull/n02041246_8703-5 | seagull | 0.429 | seagull, seagull, seagull, seagull, seagull, seagull, seagull, seagull |
+| Chưa tốt | sketchy/sketch/rhinoceros/n02391994_12378-5 | rhinoceros | 0.599 | rhinoceros, rhinoceros, rhinoceros, rhinoceros, cow, rhinoceros, rhinoceros, rhinoceros |
+| Chưa tốt | sketchy/sketch/dolphin/n02068974_9729-4 | dolphin | 0.376 | dolphin, mouse, dolphin, seagull, dolphin, bat, dolphin, dolphin |
+| Sai hoàn toàn | sketchy/sketch/bat/n02147947_4332-2 | bat | 0.000 | mouse, mouse, mouse, mouse, mouse, mouse, mouse, mouse |
+| Sai hoàn toàn | sketchy/sketch/scissors/n04148054_15657-5 | scissors | 0.001 | seagull, seagull, seagull, seagull, seagull, sword, seagull, seagull |
+| Sai hoàn toàn | sketchy/sketch/dolphin/n02068974_1474-2 | dolphin | 0.005 | helicopter, seagull, seagull, seagull, bat, seagull, seagull, seagull |
+
+Mỗi nhóm lấy ngẫu nhiên (seed 0) 3 truy vấn thuộc 3 lớp khác nhau: *Tốt* AP@200 ≥ 0,9; *Chưa tốt* 0,3–0,6; *Sai hoàn toàn* AP@200 ≈ 0. Danh sách này để soi nguyên nhân trong báo cáo.
 
 ## 7. Chi phí
 
 | Thí nghiệm | Phương pháp | dim | tham số học | train | GPU giờ | epoch chọn | encode ms/ảnh | index MB | query ms (Kaggle) | query ms (CPU, numpy) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E1 | Canny + HOG + BoVW | 5000 | codebook K=1000 (k-means) | k-means, CPU | 0.00 |  |  | 209.06 | 1.82 | 0.58 |
-| E2 | CLIP đóng băng | 512 | 0 | không | 0.00 |  | 13.19 | 10.70 | 0.01 | 0.28 |
-| E3 | + prompt + LayerNorm, L_tri (λ=0) | 512 | 84,480 | 60 epoch, T4 | 7.30 | 16 | 19.34 | 10.70 |  | 0.28 |
-| E4 | + L_cls, λ=0.5, τ chọn theo val | 512 | 84,480 | 60 epoch, T4 | 6.71 | 53 | 20.42 | 10.70 |  | 0.25 |
+| E1 | Canny + HOG + BoVW | 5000 | codebook K=1000 (k-means) | k-means, CPU | 0.00 |  |  | 209.06 | 1.82 | 0.50 |
+| E2 | CLIP đóng băng | 512 | 0 | không | 0.00 |  | 13.19 | 10.70 | 0.01 | 0.11 |
+| E3 | + prompt + LayerNorm, L_tri (λ=0) | 512 | 84,480 | 60 epoch, T4 | 7.30 | 16 | 19.34 | 10.70 |  | 0.11 |
+| E4 | + L_cls, λ=0.5, τ chọn theo val | 512 | 84,480 | 60 epoch, T4 | 6.71 | 53 | 20.42 | 10.70 |  | 0.12 |
 
 - Index = gallery Sketchy test (10,453 ảnh): float16 cho CLIP (512 chiều), float32 cho BoVW (5000 chiều).
 - `query ms (Kaggle)`: E2 đo bằng FAISS trên GPU, E1 là thời gian tính ma trận tương đồng chia cho số truy vấn; không so trực tiếp được với nhau.
@@ -147,6 +176,8 @@ Tính lại mọi chỉ số từ `features/*.npy` bằng `sbir/evaluate.py` và
 
 | exp | dataset | mAP@200 (json) | mAP@200 (tính lại) | sai khác lớn nhất | khớp |
 |---|---|---|---|---|---|
+| E1 | Sketchy | 0.0542 | 0.0542 | 0.0000 | có |
+| E1 | Flickr15K | 0.1012 | 0.1012 | 0.0003 | có |
 | E2 | Sketchy | 0.1725 | 0.1725 | 0.0001 | có |
 | E2 | Flickr15K | 0.2178 | 0.2178 | 0.0003 | có |
 | E3 | Sketchy | 0.6391 | 0.6391 | 0.0000 | có |

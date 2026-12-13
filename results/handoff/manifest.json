@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-13 17:18",
-  "git_head": "cc9d65a",
+  "generated": "2026-12-13 21:04",
+  "git_head": "316a11e",
   "tau_selection": [
     {
       "tau": 0.01,
@@ -462,9 +462,9 @@
         "kind": "metrics",
         "needed_for": "báo cáo",
         "exists": true,
-        "bytes": 9905,
-        "sha256_12": "96b55254d065",
-        "git_tracked": false
+        "bytes": 10313,
+        "sha256_12": "f4d7277820f8",
+        "git_tracked": true
       },
       "git_commit_of_run": "cc9d65a",
       "test_metrics": {

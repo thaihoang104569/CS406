@@ -218,6 +218,21 @@ def recompute(f, chunk=2000):
     return {k: v / n for k, v in acc.items()}
 
 
+def mrr(f, chunk=2000):
+    """Mean reciprocal rank of the FIRST photo of the query's class (1 = correct photo ranked first)."""
+    sk, sk_df = f["sketch"]
+    ph, ph_df = f["photo"]
+    ql, gl = sk_df.category.to_numpy(), ph_df.category.to_numpy()
+    rr = []
+    for s in range(0, len(sk), chunk):
+        sim = sk[s:s + chunk].astype(np.float32) @ ph.T.astype(np.float32)
+        rel = ql[s:s + chunk, None] == gl[None, :]
+        best_rel = np.where(rel, sim, -np.inf).max(1)
+        rank = (sim > best_rel[:, None]).sum(1) + 1
+        rr.append(np.where(np.isfinite(best_rel), 1.0 / rank, 0.0))
+    return float(np.concatenate(rr).mean())
+
+
 def modality_gap(f, n=3000, seed=0):
     """Mean cosine: sketch-photo same / different class, and sketch-sketch different class."""
     sk, sk_df = f["sketch"]
@@ -382,35 +397,57 @@ def fig_gap(plt, gap, out):
     plt.close(fig)
 
 
-def fig_examples(plt, f, aps, tops, roots, model, out, n=4):
-    """Best / worst queries with their top-10 (needs the images)."""
+def pick_examples(aps, labels, per_group=3, seed=0):
+    """Three groups the course asks for: handled well, partly, completely wrong; one query per class."""
+    rng = np.random.default_rng(seed)
+    groups = [("Tốt", aps >= 0.9), ("Chưa tốt", (aps >= 0.3) & (aps <= 0.6)), ("Sai hoàn toàn", aps <= 0.02)]
+    picks = []
+    for name, mask in groups:
+        idx = rng.permutation(np.flatnonzero(mask))
+        used = set()
+        for q in idx:
+            if labels[q] not in used:
+                used.add(labels[q])
+                picks.append((name, int(q)))
+            if len(used) == per_group:
+                break
+    return picks
+
+
+def fig_examples(plt, f, aps, tops, roots, model, out, k=8):
+    """Example queries (good / partial / wrong) with their top-k photos; needs the images."""
     from PIL import Image
     sk_df, ph_df = f["sketch"][1], f["photo"][1]
     split = pd.read_csv(ROOT / "data/splits/sketchy_zero_shot_splits.csv").set_index("item_id")["filepath"]
 
-    def path(item, root):
+    def thumb(item, root, size=200):
         p = os.path.join(root, split[item])
-        alt = os.path.splitext(p)[0] + ".jpg"
-        return p if os.path.exists(p) else alt
+        p = p if os.path.exists(p) else os.path.splitext(p)[0] + ".jpg"
+        im = Image.open(p).convert("RGB")
+        im.thumbnail((size, size))
+        return im
 
-    order = np.argsort(aps)
-    picks = [("tệ nhất", q) for q in order[:n]] + [("tốt nhất", q) for q in order[::-1][:n]]
-    fig, axes = plt.subplots(len(picks), 11, figsize=(16, 1.6 * len(picks)))
+    picks = pick_examples(aps, sk_df.category.to_numpy())
+    fig, axes = plt.subplots(len(picks), k + 1, figsize=(1.55 * (k + 1), 1.75 * len(picks)))
     for row, (tag, q) in enumerate(picks):
         qlab = sk_df.category.iloc[q]
-        axes[row, 0].imshow(Image.open(path(sk_df.item_id.iloc[q], roots[0])).convert("RGB"))
-        axes[row, 0].set_title(f"{tag}: {qlab}\nAP@200={aps[q]:.2f}", fontsize=7.5)
-        for k, g in enumerate(tops[q]):
-            ax = axes[row, k + 1]
-            ax.imshow(Image.open(path(ph_df.item_id.iloc[g], roots[1])).convert("RGB"))
+        axes[row, 0].imshow(thumb(sk_df.item_id.iloc[q], roots[0]))
+        axes[row, 0].set_title(f"{tag}\n{qlab} · AP@200 {aps[q]:.2f}", fontsize=8, color=INK, fontweight="bold")
+        for j, g in enumerate(tops[q][:k]):
+            ax = axes[row, j + 1]
+            ax.imshow(thumb(ph_df.item_id.iloc[g], roots[1]))
             ok = ph_df.category.iloc[g] == qlab
-            ax.set_title(("✓ " if ok else "✗ ") + ph_df.category.iloc[g], fontsize=7,
-                         color="#008300" if ok else "#d03b3b")
+            ax.set_title(("✓ " if ok else "✗ ") + ph_df.category.iloc[g], fontsize=7.5,
+                         color="#008300" if ok else "#c2410c")
     for ax in axes.ravel():
         ax.axis("off")
-    fig.suptitle(f"Ví dụ truy vấn · {model} · Sketchy test", x=0.01, ha="left", fontweight="bold")
+    fig.suptitle(f"Ví dụ truy vấn · {model} · Sketchy test (cột đầu: sketch; sau đó: top-{k} ảnh)",
+                 x=0.01, ha="left", fontweight="bold", color=INK)
+    fig.tight_layout(rect=(0, 0, 1, 0.975))
     fig.savefig(out / "fig6_examples.png")
     plt.close(fig)
+    return [{"nhóm": t, "query": sk_df.item_id.iloc[q], "lớp": sk_df.category.iloc[q], "AP@200": round(float(aps[q]), 3),
+             f"top-{k}": ", ".join(ph_df.category.iloc[g] for g in tops[q][:k])} for t, q in picks]
 
 
 def fig_tau(plt, taus, sel, out):
@@ -447,7 +484,8 @@ SHORT = {"E1": "Canny + HOG + BoVW", "E2": "CLIP đóng băng", "E3": "+ prompt 
 DS_SHORT = {"sketchy_test": "Sketchy", "flickr15k_test": "Flickr15K"}
 
 
-def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs, taus, sel):
+def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs, taus, sel,
+                 mrr_df=None, examples=()):
     def val(e, ds, k="mAP@200"):
         r = main_df[(main_df.exp == e) & (main_df.dataset == ds)]
         return float(r[k].iloc[0]) if len(r) else None
@@ -504,6 +542,13 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
            "- **mAP@200_topk_hit**: AP trên top-200, chia cho số ảnh đúng *tìm được* trong top-200 "
            "(cách nhiều code ZS-SBIR dùng); luôn ≥ mAP@200. Dùng cột này khi so với bài báo.",
            "- **mAP**: trên toàn gallery. **P@K**: tỉ lệ ảnh đúng trong K kết quả đầu.", ""]
+    if mrr_df is not None and len(mrr_df):
+        w = mrr_df.pivot(index="exp", columns="dataset", values="MRR").reindex(columns=[d for d, _ in DATASETS])
+        w = w.rename(columns=DS_SHORT).reset_index()
+        w.insert(1, "Phương pháp", w.exp.map(SHORT))
+        md += ["### MRR (Mean Reciprocal Rank)", "", tbl(w), "",
+               "MRR = trung bình của 1 / (vị trí của ảnh đúng **đầu tiên**). MRR = 1 nghĩa là ảnh đầu tiên luôn đúng lớp; "
+               "0,5 nghĩa là trung bình ảnh đúng đầu tiên nằm ở vị trí thứ 2. Tính lại từ `features/`.", ""]
 
     # ---- 2. ablation
     a = abl.copy()
@@ -577,8 +622,16 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
                f"({100 * err['queries_AP@200_ge_0.9'] / err['n_queries']:.0f}%) đạt AP@200 ≥ 0.9.",
                "- Nhầm lẫn tập trung ở các cặp **hình dáng gần nhau**, không phải lỗi ngẫu nhiên:", "",
                md_table(conf_df.rename(columns={"tỉ lệ trong top-10": "tỉ lệ ảnh trong top-10"})), "",
-               "30 truy vấn tệ nhất kèm top-10: `worst_queries.csv`. Hình ví dụ (`fig6_examples.png`) cần chạy "
-               "script với `--sketchy_root` và `--sketchy_photo_root` ở nơi có ảnh (Kaggle).", ""]
+               "30 truy vấn tệ nhất kèm top-10: `worst_queries.csv`.", ""]
+        if examples and (figs / "fig6_examples.png").exists():
+            ex = pd.DataFrame(list(examples))
+            md += ["### Ví dụ: tốt, chưa tốt, sai hoàn toàn", "", "![examples](figures/fig6_examples.png)", "",
+                   md_table(ex), "",
+                   "Mỗi nhóm lấy ngẫu nhiên (seed 0) 3 truy vấn thuộc 3 lớp khác nhau: *Tốt* AP@200 ≥ 0,9; "
+                   "*Chưa tốt* 0,3–0,6; *Sai hoàn toàn* AP@200 ≈ 0. Danh sách này để soi nguyên nhân trong báo cáo.", ""]
+        else:
+            md += ["Hình ví dụ có ảnh (`fig6_examples.png`) cần chạy script với `--sketchy_root` và "
+                   "`--sketchy_photo_root` trỏ tới thư mục ảnh.", ""]
 
     # ---- 7. cost
     c = cost.copy()
@@ -688,17 +741,18 @@ def main():
     cost.to_csv(out / "cost.csv", index=False)
 
     # 5) feature-based checks: recomputed metrics + modality gap
-    verify, gaps = [], []
+    verify, gaps, mrr_rows = [], [], []
     for eid, run in runs.items():
-        if run["block"] != "visual" or eid == "E1":
+        if run["block"] != "visual":
             continue
         for ds, _ in DATASETS:
             f = load_feats(feat_dir, run["folder"], ds)
             if f is None:
                 continue
-            if ds == "sketchy_test":
+            if ds == "sketchy_test" and eid != "E1":
                 gaps.append({"exp": eid, **modality_gap(f)})
             if not args.skip_verify:
+                mrr_rows.append({"exp": eid, "dataset": ds, "MRR": mrr(f)})
                 rec = recompute(f)
                 ref = run["metrics"]["results"][ds][run["block"]]
                 diff = max(abs(rec[k] - ref[k]) for k in METRICS if k in ref)
@@ -712,11 +766,16 @@ def main():
         fig_gap(plt, gap_df, figs)
     verify_df = pd.DataFrame(verify)
     verify_df.to_csv(out / "verify.csv", index=False)
+    mrr_df = pd.DataFrame(mrr_rows)
+    if len(mrr_df):
+        mrr_df.to_csv(out / "mrr.csv", index=False)
+    elif (out / "mrr.csv").exists():
+        mrr_df = pd.read_csv(out / "mrr.csv")
 
     # 6) error analysis for the model selected on val
     cands = {e: runs[e]["history"]["best_val_mAP@200"] for e in TRAINED if e in runs and runs[e]["history"]}
     model = max(cands, key=cands.get) if args.model == "auto" and cands else args.model
-    err = {}
+    err, examples = {}, []
     f = load_feats(feat_dir, runs[model]["folder"], "sketchy_test") if model in runs else None
     if f is not None:
         classes, conf, aps, tops = error_analysis(f)
@@ -737,7 +796,10 @@ def main():
                "val_mAP@200": cands, "queries_AP@200_zero": int((aps == 0).sum()),
                "queries_AP@200_ge_0.9": int((aps >= 0.9).sum()), "n_queries": int(len(aps))}
         if args.sketchy_root and args.sketchy_photo_root:
-            fig_examples(plt, f, aps, tops, (args.sketchy_root, args.sketchy_photo_root), model, figs)
+            examples = fig_examples(plt, f, aps, tops, (args.sketchy_root, args.sketchy_photo_root), model, figs)
+            pd.DataFrame(examples).to_csv(out / "examples.csv", index=False)
+        elif (out / "examples.csv").exists():
+            examples = pd.read_csv(out / "examples.csv").to_dict("records")
     else:
         conf_df = pd.DataFrame()
 
@@ -750,7 +812,8 @@ def main():
     summary["tau_selection"] = [{k: v for k, v in r.items() if k != "curve"} for r in taus]
     summary["tau_selected"] = sel["tau"] if sel else None
     json.dump(summary, open(out / "summary.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    md = build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs, taus, sel)
+    md = build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df, pc, err, model, figs, taus, sel,
+                      mrr_df, examples)
     (out / "E5_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(wide.round(3).to_string())
     print(f"-> {out}")
