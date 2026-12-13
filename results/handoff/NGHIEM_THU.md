@@ -1,6 +1,6 @@
 # Nghiệm thu output E1–E4 (input cho demo / E6)
 
-> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 17:18 (commit `cc9d65a`). Bản máy đọc: `results/handoff/manifest.json`.
+> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 21:04 (commit `316a11e`). Bản máy đọc: `results/handoff/manifest.json`.
 
 ## 1. Tổng quan
 
@@ -28,7 +28,7 @@
 | E3 | `checkpoints/E3/prompts_best.pt` | checkpoint | 0.4 MB | ✓ | có, checkpoint hợp lệ |
 | E3 | `features/E3/sketchy_test_photo.npy` (+ .csv) | features | 10.7 MB | chỉ trên máy | 10,453 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
 | E3 | `features/E3/flickr15k_test_photo.npy` (+ .csv) | features | 15.0 MB | chỉ trên máy | 14,660 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
-| E4 | `results/E4_tau003/metrics.json` | metrics | 10 KB | chỉ trên máy | có |
+| E4 | `results/E4_tau003/metrics.json` | metrics | 10 KB | ✓ | có |
 | E4 | `checkpoints/E4_tau003/prompts_best.pt` | checkpoint | 0.4 MB | ✓ | có, checkpoint hợp lệ |
 | E4 | `features/E4_tau003/sketchy_test_photo.npy` (+ .csv) | features | 10.7 MB | chỉ trên máy | 10,453 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
 | E4 | `features/E4_tau003/flickr15k_test_photo.npy` (+ .csv) | features | 15.0 MB | chỉ trên máy | 14,660 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
