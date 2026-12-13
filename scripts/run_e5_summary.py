@@ -14,8 +14,9 @@ any subset.
 
 E4 = CLIP + prompt + LayerNorm + L_cls with ONE temperature tau, chosen on the VALIDATION
 set only: every results/E4_tauXXX/history.json (XXX = 100*tau, e.g. E4_tau007 = 0.07) is
-compared by its best val mAP@200 within the first SEL_EPOCHS epochs (the tau sweep of
-notebook 06 trains 20 epochs). The winner's test metrics are reported as E4.
+compared by its best val mAP@200 within the first SEL_EPOCHS epochs. Every run was trained
+60 epochs, so this is the same best epoch whose checkpoint (prompts_best.pt) was saved.
+The winner's test metrics are reported as E4.
 """
 
 import argparse
@@ -45,7 +46,7 @@ EXPS = [
     ("E4", "E4 +L_cls", None, "visual", "λ=0.5, τ chọn theo val"),   # folder = tau chosen on val
 ]
 TRAINED = ["E3", "E4"]
-SEL_EPOCHS = 20  # tau is compared on val within the first 20 epochs (length of the notebook-06 sweep)
+SEL_EPOCHS = 60  # tau is compared on val over the full 60 epochs every tau run was trained for
 # Reference categorical palette (light mode), assigned per experiment in fixed order.
 COLORS = {"E1": "#2a78d6", "E2": "#eb6834", "E3": "#eda100", "E4": "#008300"}
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3de"

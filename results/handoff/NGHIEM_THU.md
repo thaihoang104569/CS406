@@ -1,12 +1,12 @@
 # Nghiệm thu output E1–E4 (input cho demo / E6)
 
-> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-11-29 11:55 (commit `4b10d69`). Bản máy đọc: `results/handoff/manifest.json`.
+> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 16:19 (commit `b0748e6`). Bản máy đọc: `results/handoff/manifest.json`.
 
 ## 1. Tổng quan
 
 | Mô hình | Trạng thái | Sketchy mAP@200 | Sketchy P@10 | Flickr15K mAP@200 | Bộ mã hoá truy vấn | Features gallery trên máy |
 |---|---|---|---|---|---|---|
-| **E1** Canny + HOG + BoVW (K=1000, SPM 5000-D) | ⚠️ WARN | 0.0542 | 0.2363 | 0.1012 | `weights/E1/codebook_k1000.pkl` | không có |
+| **E1** Canny + HOG + BoVW (K=1000, SPM 5000-D) | ⚠️ WARN | 0.0542 | 0.2363 | 0.1012 | `weights/E1/codebook_k1000.pkl` | sketchy, flickr15k |
 | **E2** CLIP ViT-B/32 đóng băng | ✅ OK | 0.1725 | 0.2725 | 0.2178 | open_clip ViT-B-32/openai | sketchy, flickr15k |
 | **E3** CLIP + prompt + LayerNorm, chỉ L_tri | ✅ OK | 0.6391 | 0.7636 | 0.4754 | open_clip ViT-B-32/openai + `checkpoints/E3/prompts_best.pt` | sketchy, flickr15k |
 | **E4** CLIP + prompt + LayerNorm + L_cls (τ chọn theo val) | ✅ OK | 0.6356 | 0.7675 | 0.4598 | open_clip ViT-B-32/openai + `checkpoints/E4_tau007/prompts_best.pt` | sketchy, flickr15k |
@@ -19,8 +19,8 @@
 |---|---|---|---|---|---|
 | E1 | `results/E1/metrics.json` | metrics | 10 KB | ✓ | có |
 | E1 | `weights/E1/codebook_k1000.pkl` | weights | 2.5 MB | ✓ | có |
-| E1 | `features/E1/sketchy_test_photo.npy` | features | | | **THIẾU** |
-| E1 | `features/E1/flickr15k_test_photo.npy` | features | | | **THIẾU** |
+| E1 | `features/E1/sketchy_test_photo.npy` (+ .csv) | features | 104.5 MB | chỉ trên máy | 10,453 × 5000 float16, norm [0.0, 1.0], cùng thứ tự ảnh |
+| E1 | `features/E1/flickr15k_test_photo.npy` (+ .csv) | features | 146.6 MB | chỉ trên máy | 14,660 × 5000 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
 | E2 | `results/E2/metrics.json` | metrics | 12 KB | ✓ | có |
 | E2 | `features/E2/sketchy_test_photo.npy` (+ .csv) | features | 10.7 MB | chỉ trên máy | 10,453 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
 | E2 | `features/E2/flickr15k_test_photo.npy` (+ .csv) | features | 15.0 MB | chỉ trên máy | 14,660 × 512 float16, norm [1.0, 1.0], cùng thứ tự ảnh |
@@ -54,7 +54,6 @@
 ## 5. Vấn đề cần xử lý trước khi làm demo
 
 - ⚠️ **E1**: metrics.json không ghi git commit
-- ⚠️ **E1**: không có features gallery trên máy → demo phải tự mã hoá gallery (cần ảnh) hoặc tải features/E1/ từ Kaggle
 - ⚠️ **Features không nằm trong git** (`features/` bị `.gitignore`, ~26 MB mỗi mô hình): máy chạy demo cần nhận thư mục `features/` qua Kaggle dataset / Drive, hoặc mã hoá lại gallery.
 - ⚠️ **Ảnh gallery** không có trên máy (chỉ có trên Kaggle): demo chạy local cần tải cache 256 px của gallery test (Sketchy test ~10k ảnh, Flickr15K ~15k ảnh) hoặc chạy demo trên Kaggle.
 
