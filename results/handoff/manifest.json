@@ -1,6 +1,6 @@
 {
-  "generated": "2026-11-29 11:55",
-  "git_head": "4b10d69",
+  "generated": "2026-12-13 16:19",
+  "git_head": "b0748e6",
   "tau_selection": [
     {
       "tau": 0.01,
@@ -100,42 +100,69 @@
             "path": "features/E1/sketchy_test_photo.npy",
             "kind": "features",
             "needed_for": "gallery index",
-            "exists": false
+            "exists": true,
+            "bytes": 104530128,
+            "sha256_12": "d44613f76b69",
+            "git_tracked": false
           },
           "csv": {
             "path": "features/E1/sketchy_test_photo.csv",
             "kind": "features",
             "needed_for": "gallery index",
-            "exists": false
+            "exists": true,
+            "bytes": 397877,
+            "sha256_12": "4837fa8e6a9f",
+            "git_tracked": false
           },
-          "ok": false,
-          "problems": [
-            "thiếu file features"
-          ]
+          "shape": [
+            10453,
+            5000
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            0.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
         },
         "flickr15k_test": {
           "npy": {
             "path": "features/E1/flickr15k_test_photo.npy",
             "kind": "features",
             "needed_for": "gallery index",
-            "exists": false
+            "exists": true,
+            "bytes": 146600128,
+            "sha256_12": "2bf16346af32",
+            "git_tracked": false
           },
           "csv": {
             "path": "features/E1/flickr15k_test_photo.csv",
             "kind": "features",
             "needed_for": "gallery index",
-            "exists": false
+            "exists": true,
+            "bytes": 711063,
+            "sha256_12": "127b8150e35b",
+            "git_tracked": false
           },
-          "ok": false,
-          "problems": [
-            "thiếu file features"
-          ]
+          "shape": [
+            14660,
+            5000
+          ],
+          "dtype": "float16",
+          "norm_min_max": [
+            1.0,
+            1.0
+          ],
+          "same_order_as_other_models": true,
+          "ok": true,
+          "problems": []
         }
       },
       "problems": [],
       "warnings": [
-        "metrics.json không ghi git commit",
-        "không có features gallery trên máy → demo phải tự mã hoá gallery (cần ảnh) hoặc tải features/E1/ từ Kaggle"
+        "metrics.json không ghi git commit"
       ],
       "status": "WARN"
     },
