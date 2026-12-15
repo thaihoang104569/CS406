@@ -344,6 +344,29 @@ footer {display: none !important}
 """
 
 
+def retry_reads(component, tries=40, wait=0.05):
+    """Retry a Gradio image input while its uploaded file is still being written.
+
+    Gradio names uploads by content hash. Searching again with the SAME drawing finds the file
+    already there; on Windows os.rename cannot replace it, so Gradio copies over it in the
+    background after answering the browser, and the search may read a half-written PNG
+    (UnidentifiedImageError / "broken PNG file"). The file is complete a moment later.
+    """
+    read = component.preprocess
+
+    def preprocess(payload):
+        for i in range(tries):
+            try:
+                return read(payload)
+            except (OSError, SyntaxError):  # UnidentifiedImageError is an OSError
+                if i == tries - 1:
+                    raise
+                time.sleep(wait)
+
+    component.preprocess = preprocess
+    return component
+
+
 def build_app():
     import gradio as gr
 
@@ -375,6 +398,8 @@ def build_app():
                         if examples():
                             gr.Examples(examples(), inputs=[up], label="Sketch nhóm tự vẽ (E6)",
                                         examples_per_page=12)
+                retry_reads(pad)
+                retry_reads(up)
                 t_draw.select(lambda: "draw", None, tab)
                 t_up.select(lambda: "upload", None, tab)
                 model = gr.Radio(choices, value=default_model, label="Phương pháp")
