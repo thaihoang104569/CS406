@@ -88,6 +88,9 @@ data/cache_256/
 # Extracted features / embeddings (hand-off via Kaggle datasets, not git)
 features/
 
+# LaTeX build artifacts
+report/build/
+
 # Local demo data (raw datasets, downloaded outputs) - never commit
 data/demogalary/
 data/e1/
