@@ -38,7 +38,7 @@ sbir/
   evaluate.py                  P@K, AP, mAP, mAP@200 (2 cách chuẩn hoá)
   traditional/                 E1: tiền xử lý, Dense HOG, codebook BoVW + spatial pyramid
   deep/prompt_clip.py          E3/E4: CLIP + prompt + LayerNorm từng nhánh (+ sanity check)
-  deep/train.py                Huấn luyện E3/E4, chọn epoch trên val, đánh giá test một lần
+  deep/train.py                Huấn luyện E3/E4, chọn epoch trên val, đánh giá test
   deep/losses.py               Triplet loss, classification loss qua text encoder
 scripts/
   prepare_data.py              Thống kê dữ liệu + chia zero-shot (chia theo lớp, chống rò rỉ)
@@ -87,7 +87,7 @@ Ghi chú:
 
 Trên Kaggle, nhóm dùng các dataset `hongonthi/sketchyextended`, `hongonthi/flickr15k` và bản cache ảnh `hongonthi/sbir-cache-256-photos`.
 
-**Chia zero-shot** (đã có sẵn trong `data/splits/`, không cần tạo lại): 21 lớp test theo split chuẩn của Yelamarthi et al. (không thuộc ImageNet-1k). 104 lớp còn lại chia thành 94 lớp train và 10 lớp val (seed 42). Chia theo **lớp**, trước mọi bước xử lý. Tập test chỉ dùng **một lần** cho kết quả cuối.
+**Chia zero-shot** (đã có sẵn trong `data/splits/`, không cần tạo lại): 21 lớp test theo split chuẩn của Yelamarthi et al. (không thuộc ImageNet-1k). 104 lớp còn lại chia thành 94 lớp train và 10 lớp val (seed 42). Chia theo **lớp**, trước mọi bước xử lý. Epoch và τ chỉ được chọn trên tập val. Lưu ý: hai giá trị τ thử đầu tiên (0.01, 0.07) từng được chấm trên test trước khi chuyển sang chọn theo val; τ = 0.03 được chọn theo val rồi mới chấm test (chi tiết trong báo cáo, mục chọn siêu tham số).
 
 ```bash
 python scripts/prepare_data.py --sketchy_root <raw>/sketchy --flickr_root <raw>/Flickr15K \
@@ -128,7 +128,7 @@ Cấu hình E3/E4: CLIP ViT-B/32 khoá, chỉ học prompt 3×768 mỗi nhánh v
 ## 5. Đánh giá (Testing)
 
 ```bash
-# Đánh giá test một lần cho một checkpoint có sẵn (không train)
+# Đánh giá test cho một checkpoint có sẵn (không train)
 python -m sbir.deep.train --exp E4_tau003 --lambda_cls 0.5 --tau 0.03 $COMMON \
     --eval_only checkpoints/E4_tau003/prompts_best.pt
 

@@ -499,7 +499,7 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
           "**Thiết lập chung.** Zero-shot SBIR mức lớp. Sketchy: train 94 lớp, val 10 lớp (chọn epoch), "
           "test 21 lớp unseen (12,694 sketch / 10,453 ảnh). Flickr15K chỉ dùng để test "
           "(330 sketch, 33 lớp, gallery 14,660 ảnh gồm cả ảnh nhiễu). Mọi mô hình học sâu dùng CLIP ViT-B/32; "
-          "mỗi mô hình train được đánh giá bằng checkpoint có mAP@200 trên val cao nhất, tập test chỉ dùng một lần.", ""]
+          "mỗi mô hình train được đánh giá bằng checkpoint có mAP@200 trên val cao nhất; epoch và τ chỉ chọn trên val.", ""]
 
     # ---- key findings
     md += ["## Kết luận chính", ""]
@@ -578,7 +578,9 @@ def build_report(runs, main_df, abl, train_df, cost, gap_df, conf_df, verify_df,
                md_table(tdf[["tau", key, "epoch", "số epoch đã train", "chọn"]]), "",
                "- Bài báo không công bố τ và code công khai không có L_cls, nên τ là siêu tham số nhóm phải chọn. "
                f"Mỗi τ được so bằng mAP@200 tốt nhất trên val trong {SEL_EPOCHS} epoch đầu; tập test không được dùng.",
-               f"- Chọn **τ={sel['tau']:g}**; chỉ τ này được đánh giá trên test và báo cáo là E4.", ""]
+               f"- Chọn **τ={sel['tau']:g}** và báo cáo là E4. Lưu ý: τ=0.01 và τ=0.07 từng được chấm trên test trước khi có "
+               "quy trình chọn theo val, và việc hai kết quả đó không vượt E3 là lý do mở khảo sát τ; giá trị được chọn "
+               "chỉ dựa trên val, sau đó mới chấm test.", ""]
         if not sel["có kết quả test"]:
             md += [f"> ⚠ `results/{sel['folder']}/metrics.json` chưa có: chạy bước 3 của notebook 06 để đánh giá test.", ""]
 

@@ -124,7 +124,7 @@ Các mô hình thị giác--ngôn ngữ tiền huấn luyện trên quy mô web 
 \multirow{4}{*}{Sketchy Extended \cite{sangkloy2016sketchy}}
  & Train (seen) & 94 & 56.549 & 56.606 & Ảnh: $\sim 500\times 375$ & Huấn luyện E3/E4, codebook E1 \\
  & Val (pseudo-unseen) & 10 & 6.000 & 6.181 & Sketch: $256\times 256$ & Chọn epoch tối ưu và $\tau$ \\
- & Test (unseen) & 21 & 10.453 & 12.694 & Ảnh: $100\text{--}1600$ px & Đánh giá chính thức (chạy 1 lần) \\
+ & Test (unseen) & 21 & 10.453 & 12.694 & Ảnh: $100\text{--}1600$ px & Đánh giá chính thức \\
  \cmidrule(lr){2-7}
  & \textbf{Tổng} & \textbf{125} & \textbf{73.002} & \textbf{75.481} & \textbf{148.483 file} & 12.500 ảnh gốc + 60.503 mở rộng \\
 \midrule
@@ -157,7 +157,7 @@ Flickr15K \cite{hu2013performance} & Test (cross-dataset) & 33 & 14.660 & 330 & 
 \end{figure}
 
 \subsection{Phân chia Zero-Shot, kiểm soát Data Leakage và chuẩn hóa bộ nhớ đệm}
-Chúng tôi áp dụng phân chia chuẩn zero-shot 104 seen / 21 unseen theo Yelamarthi \textit{et al.} \cite{yelamarthi2018zero}. Trong 104 lớp seen, tập \textit{validation} (\textit{pseudo-unseen}) gồm 10 lớp cố định theo \texttt{seed=42} (\texttt{ape}, \texttt{bicycle}, \texttt{blimp}, \texttt{camel}, \texttt{crocodilian}, \texttt{dog}, \texttt{fan}, \texttt{sheep}, \texttt{spoon}, \texttt{teddy\_bear}) được tách hoàn toàn trước mọi bước huấn luyện, để lại 94 lớp cho tập \textit{train}. Tập \textit{test} gồm đúng 21 lớp unseen (\texttt{bat}, \texttt{cabin}, \texttt{cow}, \texttt{dolphin}, \texttt{door}, \texttt{giraffe}, \texttt{helicopter}, \texttt{mouse}, \texttt{pear}, \texttt{raccoon}, \texttt{rhinoceros}, \texttt{saw}, \texttt{scissors}, \texttt{seagull}, \texttt{skyscraper}, \texttt{songbird}, \texttt{sword}, \texttt{tree}, \texttt{wheelchair}, \texttt{windmill}, \texttt{window}) chỉ được dùng để đánh giá một lần cuối cùng sau khi chốt mô hình.
+Chúng tôi áp dụng phân chia chuẩn zero-shot 104 seen / 21 unseen theo Yelamarthi \textit{et al.} \cite{yelamarthi2018zero}. Trong 104 lớp seen, tập \textit{validation} (\textit{pseudo-unseen}) gồm 10 lớp cố định theo \texttt{seed=42} (\texttt{ape}, \texttt{bicycle}, \texttt{blimp}, \texttt{camel}, \texttt{crocodilian}, \texttt{dog}, \texttt{fan}, \texttt{sheep}, \texttt{spoon}, \texttt{teddy\_bear}) được tách hoàn toàn trước mọi bước huấn luyện, để lại 94 lớp cho tập \textit{train}. Tập \textit{test} gồm đúng 21 lớp unseen (\texttt{bat}, \texttt{cabin}, \texttt{cow}, \texttt{dolphin}, \texttt{door}, \texttt{giraffe}, \texttt{helicopter}, \texttt{mouse}, \texttt{pear}, \texttt{raccoon}, \texttt{rhinoceros}, \texttt{saw}, \texttt{scissors}, \texttt{seagull}, \texttt{skyscraper}, \texttt{songbird}, \texttt{sword}, \texttt{tree}, \texttt{wheelchair}, \texttt{windmill}, \texttt{window}) được giữ riêng để đánh giá: mọi lựa chọn về epoch và giá trị $\tau$ đều dựa trên tập \textit{val} (xem thêm lưu ý về $\tau$ ở Mục~\ref{sec:tau_select}).
 
 Script kiểm định tự động \texttt{verify\_splits.py} xác nhận không có bất kỳ sự giao nhau nào giữa các tập ($0\%$ trùng lớp giữa Train--Test và Val--Test, $0$ cặp sketch--ảnh chéo split, $0$ trùng \texttt{item\_id}). Ngoài ra, để khắc phục nút thắt I/O khi đọc ảnh độ phân giải lớn (lên tới 3.296 px) trên CPU Kaggle, chúng tôi xây dựng bộ đệm ảnh thật \texttt{sbir-cache-256-photos}: thu nhỏ cạnh ngắn về $256$ px bằng phép nội suy LANCZOS (không phóng to ảnh nhỏ hơn 256 px, lưu JPEG chất lượng 95). Riêng toàn bộ \textbf{sketch luôn được đọc trực tiếp từ dữ liệu gốc} nhằm bảo toàn tuyệt đối các nét vẽ mảnh trên Flickr15K.
 
@@ -214,12 +214,15 @@ Trong chuỗi ablation, \textbf{E3} đặt $\lambda = 0$ (chỉ dùng $\mathcal{
 \section{Thiết lập thực nghiệm (Experimental Setup)}
 
 \subsection{Cấu hình huấn luyện và chọn siêu tham số}
+\label{sec:tau_select}
 Các thí nghiệm học sâu được chạy trên 1 GPU NVIDIA T4 (16 GB VRAM) trên nền tảng Kaggle với độ chính xác hỗn hợp (AMP FP16). E3 và E4 cùng sử dụng bộ tối ưu Adam với tốc độ học $10^{-5}$, kích thước batch $64$, huấn luyện $60$ epoch ($885$ bước/epoch trên 56.606 sketch) và tăng cường dữ liệu \texttt{RandomResizedCrop(224, scale=(0.8, 1.0))} kèm lật ngang ngẫu nhiên (\texttt{RandomHorizontalFlip}). Mô hình tốt nhất của mỗi lần chạy được lưu theo $\text{mAP@200}$ cao nhất trên tập kiểm định 10 lớp (\textit{val}).
 
-Do bài báo gốc \cite{sain2023clip} không công bố giá trị nhiệt độ $\tau$ của $\mathcal{L}_{\text{cls}}$, chúng tôi khảo sát 6 giá trị $\tau \in \{0{,}01, 0{,}03, 0{,}05, 0{,}07, 0{,}10, 0{,}20\}$ hoàn toàn trên tập \textit{val} (không chạm tới tập test). Kết quả tại Bảng~\ref{tab:tau_val} và Hình~\ref{fig:val_tau} cho thấy $\mathbf{\tau = 0{,}03}$ đạt $\text{mAP@200}$ trên \textit{val} cao nhất ($\mathbf{0{,}789}$ tại epoch 53), nên được chọn làm cấu hình chính thức cho \textbf{E4}.
+Do bài báo gốc \cite{sain2023clip} không công bố giá trị nhiệt độ $\tau$ của $\mathcal{L}_{\text{cls}}$, chúng tôi khảo sát 6 giá trị $\tau \in \{0{,}01, 0{,}03, 0{,}05, 0{,}07, 0{,}10, 0{,}20\}$ và chọn giá trị có $\text{mAP@200}$ cao nhất trên tập \textit{val}. Kết quả tại Bảng~\ref{tab:tau_val} và Hình~\ref{fig:val_tau} cho thấy $\mathbf{\tau = 0{,}03}$ đạt $\text{mAP@200}$ trên \textit{val} cao nhất ($\mathbf{0{,}789}$ tại epoch 53), nên được chọn làm cấu hình chính thức cho \textbf{E4}.
+
+\textbf{Lưu ý về việc sử dụng tập test.} Hai lượt chạy đầu tiên của E4 ($\tau=0{,}01$ và $\tau=0{,}07$) đã được chấm trên tập test trước khi quy trình chọn $\tau$ theo \textit{val} được thiết lập, với $\text{mAP@200}$ lần lượt là $0{,}603$ và $0{,}636$ trên Sketchy. Chính việc hai kết quả này không vượt E3 ($0{,}639$) đã dẫn tới quyết định khảo sát thêm $\tau$, nên tập test có ảnh hưởng gián tiếp tới việc mở khảo sát này. Tuy nhiên, giá trị cuối cùng được chọn chỉ dựa trên \textit{val}; $\tau=0{,}03$ được chấm trên tập test đúng một lần sau khi đã chọn, và các giá trị $0{,}05$, $0{,}10$, $0{,}20$ không được chấm trên tập test.
 
 \subsection{Độ đo đánh giá}
-Tương tự các chuẩn mực ZS-SBIR, chúng tôi báo cáo bốn nhóm độ đo: $\text{mAP}$ (trên toàn bộ gallery), $\text{P@}K$ ($K \in \{10, 100, 200\}$ -- tỉ lệ ảnh đúng trong $K$ kết quả đầu), $\text{mAP@200}$ chuẩn ($\text{AP@200}$ chuẩn hóa theo $\min(R, 200)$ với $R$ là tổng ảnh cùng lớp trong gallery), và cột tham chiếu $\text{mAP@200\_topk\_hit}$ (chuẩn hóa theo số ảnh đúng thực tế tìm được trong top-200, quy ước thường gặp trong các mã nguồn ZS-SBIR để đối chiếu trực tiếp với bài báo gốc).
+Tương tự các chuẩn mực ZS-SBIR, chúng tôi báo cáo bốn nhóm độ đo: $\text{mAP}$ (trên toàn bộ gallery), $\text{P@}K$ ($K \in \{10, 100, 200\}$ -- tỉ lệ ảnh đúng trong $K$ kết quả đầu), $\text{mAP@200}$ chuẩn ($\text{AP@200}$ chuẩn hóa theo $\min(R, 200)$ với $R$ là tổng ảnh cùng lớp trong gallery), và cột tham chiếu $\text{mAP@200\_topk\_hit}$ (chuẩn hóa theo số ảnh đúng thực tế tìm được trong top-200, quy ước thường gặp trong các mã nguồn ZS-SBIR để tham khảo khi đối chiếu với bài báo gốc).
 
 % ==============================================================================
 % 6. RESULTS AND DISCUSSION
@@ -257,7 +260,7 @@ Bảng~\ref{tab:main_results} và Hình~\ref{fig:main_ablation} tổng hợp k�
 \begin{enumerate}[leftmargin=1.5em]
     \item \textbf{Đặc trưng thủ công bị giới hạn mạnh bởi nhiễu nền và thiếu ngữ nghĩa:} E1 đạt $\text{mAP@200} = 0{,}054$ ($\text{P@10}=0{,}236$) trên Sketchy và $0{,}101$ ($\text{P@10}=0{,}298$) trên Flickr15K. Đáng chú ý, trên 4 lớp giàu cấu trúc hình học thẳng đơn giản (\texttt{door}, \texttt{pear}, \texttt{saw}, \texttt{window}), E1 thậm chí vượt qua CLIP đóng băng E2.
     \item \textbf{Học Prompt kết hợp LayerNorm là bước nhảy vọt quyết định (E2 $\rightarrow$ E3):} Chỉ bằng việc học 84.480 tham số với $\mathcal{L}_{\text{tri}}$, $\text{mAP@200}$ trên Sketchy tăng gấp $\mathbf{3{,}7\times}$ (từ $0{,}172$ lên $0{,}639$, $\Delta = +0{,}467$) và trên Flickr15K tăng gấp $\mathbf{2{,}2\times}$ (từ $0{,}218$ lên $0{,}475$, $\Delta = +0{,}258$).
-    \item \textbf{Đóng góp của Semantic Classification Loss phụ thuộc chặt chẽ vào nhiệt độ $\tau$ (E3 $\rightarrow$ E4):} Khi chọn được $\tau=0{,}03$ trên \textit{val}, thành phần $\mathcal{L}_{\text{cls}}$ giúp phân tách ranh giới ngữ nghĩa tốt hơn, cải thiện thêm $+0{,}044$ $\text{mAP@200}$ trên Sketchy (lên $\mathbf{0{,}683}$) và $+0{,}028$ trên Flickr15K (lên $\mathbf{0{,}504}$). Theo chuẩn \texttt{topk\_hit}, E4 đạt $\mathbf{0{,}782}$ trên Sketchy, vượt mốc $0{,}723$ báo cáo trong \cite{sain2023clip} dù nhóm chỉ dùng 94 lớp huấn luyện (ít hơn 10 lớp do tách tập \textit{val}).
+    \item \textbf{Đóng góp của Semantic Classification Loss phụ thuộc chặt chẽ vào nhiệt độ $\tau$ (E3 $\rightarrow$ E4):} Khi chọn được $\tau=0{,}03$ trên \textit{val}, thành phần $\mathcal{L}_{\text{cls}}$ giúp phân tách ranh giới ngữ nghĩa tốt hơn, cải thiện thêm $+0{,}044$ $\text{mAP@200}$ trên Sketchy (lên $\mathbf{0{,}683}$) và $+0{,}028$ trên Flickr15K (lên $\mathbf{0{,}504}$). Theo chuẩn \texttt{topk\_hit}, E4 đạt $\mathbf{0{,}782}$ trên Sketchy, so với $0{,}723$ được công bố trong \cite{sain2023clip}. Đây chỉ là so sánh tham khảo: bài báo không nêu công thức chuẩn hóa của $\text{mAP@200}$, và nhóm huấn luyện trên 94 lớp thay vì 104 lớp.
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -320,14 +323,14 @@ E3 & 0,468 & 0,139 & 0,329 & 0,245 \\
     \includegraphics[width=\linewidth]{fig2b_tau_selection.png}
     \caption{Khảo sát 6 giá trị $\tau$ của $\mathcal{L}_{\text{cls}}$ trên tập val.}
 \end{subfigure}
-\caption{Quá trình huấn luyện và quy trình chọn siêu tham số $\tau$ không làm rò rỉ tập kiểm thử.}
+\caption{Quá trình huấn luyện và quy trình chọn siêu tham số $\tau$ theo tập \textit{val}.}
 \label{fig:val_tau}
 \end{figure}
 
 \subsection{Phân tích khoảng cách miền (Modality Gap) và Chi phí hệ thống (E5)}
 Bảng~\ref{tab:tau_val}(b) và Hình~\ref{fig:gap_tsne}(a) lý giải trực tiếp nguyên nhân thất bại của E2 và thành công của E4. Ở CLIP đóng băng (E2), độ tương đồng cosine trung bình giữa hai sketch \emph{khác lớp} lên tới $0{,}808$, cao hơn hẳn độ tương đồng giữa sketch và ảnh thật \emph{cùng lớp} ($0{,}658$). Điều này chứng tỏ embedding của E2 bị chi phối bởi \textit{phong cách miền ảnh} thay vì ngữ nghĩa đối tượng. Sau khi học prompt và LayerNorm (E3), khoảng cách phân biệt `(cùng lớp $-$ khác lớp)` tăng từ $0{,}074$ lên $0{,}329$, và khi thêm $\mathcal{L}_{\text{cls}}$ ($\tau=0{,}03$) ở E4, khoảng cách này tiếp tục nới rộng lên $\mathbf{0{,}422}$ đồng thời triệt tiêu tương đồng giả giữa các sketch khác lớp xuống chỉ còn $0{,}095$.
 
-Về chi phí tính toán (Bảng~\ref{tab:cost}), E1 dùng vector 5000 chiều float32 chiếm $209{,}06\text{ MB}$ cho 10.453 ảnh gallery Sketchy test, trong khi E2--E4 dùng vector 512 chiều float16 chỉ tốn $\mathbf{10{,}70\text{ MB}}$ (nhỏ hơn $19{,}5\times$). Thời gian truy vấn trên CPU bằng tích vô hướng NumPy đạt $\sim 0{,}25\text{--}0{,}28\text{ ms/truy vấn}$ (so với $0{,}58\text{ ms}$ của E1), đủ đáp ứng tương tác thời gian thực.
+Về chi phí tính toán (Bảng~\ref{tab:cost}), E1 dùng vector 5000 chiều float32 chiếm $209{,}06\text{ MB}$ cho 10.453 ảnh gallery Sketchy test, trong khi E2--E4 dùng vector 512 chiều float16 chỉ tốn $\mathbf{10{,}70\text{ MB}}$ (nhỏ hơn $19{,}5\times$). Thời gian truy vấn trên CPU bằng tích vô hướng NumPy đạt $\sim 0{,}11\text{--}0{,}12\text{ ms/truy vấn}$ (so với $0{,}50\text{ ms}$ của E1), chưa tính bước mã hóa sketch, đủ đáp ứng tương tác thời gian thực.
 
 \begin{table}[htbp]
 \centering
@@ -338,10 +341,10 @@ Về chi phí tính toán (Bảng~\ref{tab:cost}), E1 dùng vector 5000 chiều 
 \toprule
 \textbf{Mô hình} & \textbf{Chiều} & \textbf{Tham số học} & \textbf{Huấn luyện} & \textbf{GPU giờ} & \textbf{Encode (ms/ảnh)} & \textbf{Index (MB)} & \textbf{Query CPU (ms)} \\
 \midrule
-E1 (BoVW) & 5.000 & Codebook $K=1000$ & k-means CPU & 0,00 & -- & 209,06 & 0,58 \\
-E2 (CLIP) & 512 & 0 & Không & 0,00 & 13,19 & 10,70 & 0,28 \\
-E3 (Triplet) & 512 & 84.480 & 60 ep, T4 & 7,30 & 19,34 & 10,70 & 0,28 \\
-E4 (+ $\mathcal{L}_{\text{cls}}$) & 512 & 84.480 & 60 ep, T4 & 6,71 & 20,42 & 10,70 & 0,25 \\
+E1 (BoVW) & 5.000 & Codebook $K=1000$ & k-means CPU & 0,00 & -- & 209,06 & 0,50 \\
+E2 (CLIP) & 512 & 0 & Không & 0,00 & 13,19 & 10,70 & 0,11 \\
+E3 (Triplet) & 512 & 84.480 & 60 ep, T4 & 7,30 & 19,34 & 10,70 & 0,11 \\
+E4 (+ $\mathcal{L}_{\text{cls}}$) & 512 & 84.480 & 60 ep, T4 & 6,71 & 20,42 & 10,70 & 0,12 \\
 \bottomrule
 \end{tabular}%
 }
@@ -464,9 +467,9 @@ Hệ thống demo tương tác được xây dựng bằng thư viện \textbf{G
 % ==============================================================================
 \section{Kết luận và Hướng phát triển (Conclusion \& Future Work)}
 
-Đồ án đã triển khai và đối sánh có hệ thống bài toán Zero-Shot SBIR từ xử lý ảnh truyền thống đến mô hình nền tảng đa phương thức. Thực nghiệm chứng minh rằng đặc trưng thủ công (Canny + Dense HOG + BoVW) bị giới hạn ở $\text{mAP@200} \le 0{,}10$ do nhiễu nền và thiếu ngữ nghĩa; bản thân CLIP đóng băng (E2) vẫn bị chi phối bởi khoảng cách miền ($0{,}172$); trong khi việc bổ sung Visual Prompt ở tầng đầu và tinh chỉnh LayerNorm theo nhánh (E3, E4) với chỉ $84.480$ tham số đã xóa bỏ phần lớn khoảng cách miền, đưa $\text{mAP@200}$ lên $\mathbf{0{,}683}$ ($\mathbf{0{,}782}$ theo \texttt{topk\_hit}) trên Sketchy và $\mathbf{0{,}504}$ trên Flickr15K. Trên dữ liệu tự vẽ thực tế E6, quy trình tiền xử lý hình thái học chứng tỏ vai trò thiết yếu khi nâng $\text{mAP@200}$ ảnh chụp giấy thêm $+0{,}092$.
+Đồ án đã triển khai và đối sánh có hệ thống bài toán Zero-Shot SBIR từ xử lý ảnh truyền thống đến mô hình nền tảng đa phương thức. Thực nghiệm chứng minh rằng đặc trưng thủ công (Canny + Dense HOG + BoVW) chỉ đạt $\text{mAP@200}=0{,}054$ trên Sketchy và $0{,}101$ trên Flickr15K do nhiễu nền và thiếu ngữ nghĩa; bản thân CLIP đóng băng (E2) vẫn bị chi phối bởi khoảng cách miền ($0{,}172$); trong khi việc bổ sung Visual Prompt ở tầng đầu và tinh chỉnh LayerNorm theo nhánh (E3, E4) với chỉ $84.480$ tham số đã xóa bỏ phần lớn khoảng cách miền, đưa $\text{mAP@200}$ lên $\mathbf{0{,}683}$ ($\mathbf{0{,}782}$ theo \texttt{topk\_hit}) trên Sketchy và $\mathbf{0{,}504}$ trên Flickr15K. Trên dữ liệu tự vẽ thực tế E6, quy trình tiền xử lý hình thái học chứng tỏ vai trò thiết yếu khi nâng $\text{mAP@200}$ ảnh chụp giấy thêm $+0{,}092$.
 
-\textbf{Hạn chế của nghiên cứu:} (1) CLIP được tiền huấn luyện trên dữ liệu web quy mô lớn nên có thể đã tiếp xúc một phần khái niệm của các lớp unseen (hạn chế chung được đo qua mốc E2); (2) do tách 10 lớp làm tập \textit{val} để chọn epoch và $\tau$ hợp lệ, tập huấn luyện chỉ còn 94 lớp thay vì 104 lớp như bài báo gốc \cite{sain2023clip}; (3) bộ đệm \texttt{open\_clip ViT-B-32} sử dụng hàm kích hoạt GELU thay vì QuickGELU của OpenAI (áp dụng đồng nhất cho E2--E4 để đảm bảo so sánh công bằng); và (4) thử nghiệm E6 mới chạy trên 46 mẫu, còn ít để kết luận chắc chắn.
+\textbf{Hạn chế của nghiên cứu:} (1) CLIP được tiền huấn luyện trên dữ liệu web quy mô lớn nên có thể đã tiếp xúc một phần khái niệm của các lớp unseen (hạn chế chung được đo qua mốc E2); (2) do tách 10 lớp làm tập \textit{val} để chọn epoch và $\tau$ hợp lệ, tập huấn luyện chỉ còn 94 lớp thay vì 104 lớp như bài báo gốc \cite{sain2023clip}; (3) bộ đệm \texttt{open\_clip ViT-B-32} sử dụng hàm kích hoạt GELU thay vì QuickGELU của OpenAI (áp dụng đồng nhất cho E2--E4 để đảm bảo so sánh công bằng); (4) thử nghiệm E6 mới chạy trên 46 mẫu, còn ít để kết luận chắc chắn; và (5) hai giá trị $\tau$ đầu tiên từng được chấm trên tập test trước khi chuyển sang chọn theo \textit{val} (Mục~\ref{sec:tau_select}).
 
 \textbf{Hướng phát triển:} Trong tương lai, đồ án có thể mở rộng theo ba hướng: (i) bổ sung bước tái xếp hạng (\textit{re-ranking}) top-100 bằng khoảng cách Chamfer có hướng cho nhánh truyền thống E1; (ii) khảo sát backbone tiền huấn luyện mạnh hơn (như DataComp ViT-B/32) và mở rộng lên bài toán truy vấn mức thực thể (\textit{Fine-Grained SBIR}) để phân biệt các cặp vật thể cùng hình dáng như \texttt{door}/\texttt{window} hay \texttt{saw}/\texttt{sword}; và (iii) tích hợp trực tiếp mô hình E4 $\tau=0{,}03$ cùng bộ chỉ mục FAISS GPU \cite{johnson2019billion} cho kho ảnh quy mô triệu ảnh.
 
