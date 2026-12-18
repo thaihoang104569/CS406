@@ -57,7 +57,7 @@
 {\LARGE\bfseries Truy vấn ảnh dựa trên hình phác thảo \\
 (Sketch-Based Image Retrieval -- SBIR)}\\[0.6em]
 \rule{\linewidth}{0.5pt}\\[0.6em]
-{\large Đoàn Thái Hoàng \qquad Phạm Ngô Quốc Anh}\\[0.25em]
+{\large Đoàn Thái Hoàng -- 23520514 \qquad Phạm Ngô Quốc Anh -- 23520070}\\[0.25em]
 {\small Giảng viên hướng dẫn: Cáp Phạm Đình Thăng \\
 Môn học: CS406 -- Xử lý ảnh và Ứng dụng \quad $\cdot$ \quad Tháng 12/2026}
 \end{center}
@@ -237,21 +237,21 @@ Bảng~\ref{tab:main_results} và Hình~\ref{fig:main_ablation} tổng hợp k�
 \caption{Kết quả truy vấn trên tập kiểm thử Sketchy (21 lớp unseen) và kiểm thử chéo Flickr15K (33 lớp).}
 \label{tab:main_results}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
+\begin{tabular}{llccccccc}
 \toprule
-\textbf{Bộ dữ liệu} & \textbf{Thí nghiệm / Phương pháp} & \textbf{mAP} & \textbf{mAP@200} & \textbf{topk\_hit} & \textbf{P@10} & \textbf{P@100} & \textbf{P@200} \\
+\textbf{Bộ dữ liệu} & \textbf{Thí nghiệm / Phương pháp} & \textbf{mAP} & \textbf{mAP@200} & \textbf{topk\_hit} & \textbf{P@10} & \textbf{P@100} & \textbf{P@200} & \textbf{MRR} \\
 \midrule
 \multirow{4}{*}{Sketchy (21 unseen)}
- & E1: Canny + HOG + BoVW & 0,106 & 0,054 & 0,213 & 0,236 & 0,166 & 0,146 \\
- & E2: CLIP ViT-B/32 đóng băng & 0,247 & 0,172 & 0,300 & 0,273 & 0,272 & 0,291 \\
- & E3: + Prompt + LayerNorm ($\mathcal{L}_{\text{tri}}$) & 0,674 & 0,639 & 0,749 & 0,764 & 0,738 & 0,711 \\
- & \textbf{E4: + $\mathcal{L}_{\text{cls}}$ ($\lambda=0{,}5, \tau=0{,}03$)} & \textbf{0,724} & \textbf{0,683} & \textbf{0,782} & \textbf{0,789} & \textbf{0,773} & \textbf{0,750} \\
+ & E1: Canny + HOG + BoVW & 0,106 & 0,054 & 0,213 & 0,236 & 0,166 & 0,146 & 0,414 \\
+ & E2: CLIP ViT-B/32 đóng băng & 0,247 & 0,172 & 0,300 & 0,273 & 0,272 & 0,291 & 0,400 \\
+ & E3: + Prompt + LayerNorm ($\mathcal{L}_{\text{tri}}$) & 0,674 & 0,639 & 0,749 & 0,764 & 0,738 & 0,711 & 0,829 \\
+ & \textbf{E4: + $\mathcal{L}_{\text{cls}}$ ($\lambda=0{,}5, \tau=0{,}03$)} & \textbf{0,724} & \textbf{0,683} & \textbf{0,782} & \textbf{0,789} & \textbf{0,773} & \textbf{0,750} & \textbf{0,842} \\
 \midrule
 \multirow{4}{*}{Flickr15K (33 lớp)}
- & E1: Canny + HOG + BoVW & 0,117 & 0,101 & 0,271 & 0,298 & 0,207 & 0,172 \\
- & E2: CLIP ViT-B/32 đóng băng & 0,238 & 0,218 & 0,308 & 0,323 & 0,241 & 0,202 \\
- & E3: + Prompt + LayerNorm ($\mathcal{L}_{\text{tri}}$) & 0,523 & 0,475 & 0,554 & 0,547 & 0,479 & 0,417 \\
- & \textbf{E4: + $\mathcal{L}_{\text{cls}}$ ($\lambda=0{,}5, \tau=0{,}03$)} & \textbf{0,547} & \textbf{0,504} & \textbf{0,594} & \textbf{0,586} & \textbf{0,511} & \textbf{0,441} \\
+ & E1: Canny + HOG + BoVW & 0,117 & 0,101 & 0,271 & 0,298 & 0,207 & 0,172 & 0,490 \\
+ & E2: CLIP ViT-B/32 đóng băng & 0,238 & 0,218 & 0,308 & 0,323 & 0,241 & 0,202 & 0,400 \\
+ & E3: + Prompt + LayerNorm ($\mathcal{L}_{\text{tri}}$) & 0,523 & 0,475 & 0,554 & 0,547 & 0,479 & 0,417 & 0,614 \\
+ & \textbf{E4: + $\mathcal{L}_{\text{cls}}$ ($\lambda=0{,}5, \tau=0{,}03$)} & \textbf{0,547} & \textbf{0,504} & \textbf{0,594} & \textbf{0,586} & \textbf{0,511} & \textbf{0,441} & \textbf{0,647} \\
 \bottomrule
 \end{tabular}%
 }
