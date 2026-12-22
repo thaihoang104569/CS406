@@ -138,6 +138,10 @@ python scripts/run_e5_summary.py --sketchy_root <raw>/sketchy --sketchy_photo_ro
 # E6: sketch tự vẽ
 python scripts/run_e6_custom.py --sketchy_photo_root <cache>/sketchy
 
+# Bản đồ attention của token CLS (E2 vs E4) trên một sketch và một ảnh, dùng cho slide attention (CPU)
+python scripts/attention_maps.py --sketch data/e6/canvas/giraffe_01.png \
+    --photo <raw>/sketchy/photo/giraffe/<ảnh>.jpg --out_dir results/attention
+
 # Nghiệm thu output E1–E4 trước khi chạy demo
 python scripts/build_handoff.py
 ```

@@ -1,0 +1,66 @@
+{
+ "e4_ckpt": "checkpoints/E4_tau003/prompts_best.pt",
+ "sketch": "data/e6/canvas/giraffe_01.png",
+ "photo": "data/demogalary/sketchy/sketchy/val/photo/giraffe/ext_1.jpg",
+ "note": "last-layer CLS attention, mean over 12 heads; one example, not a test-set statistic",
+ "E2_sketch": {
+  "max_abs_diff_vs_encode_image": 0.0,
+  "top_cell_row_col": [
+   6,
+   6
+  ],
+  "share_on_stroke_cells": 0.6092,
+  "top_cell_has_strokes": false
+ },
+ "E4_sketch": {
+  "max_abs_diff_vs_encode_image": 0.0,
+  "top_cell_row_col": [
+   2,
+   5
+  ],
+  "share_on_stroke_cells": 0.7336,
+  "top_cell_has_strokes": true,
+  "cls_to_prompts_per_layer": [
+   0.16,
+   0.0098,
+   0.0089,
+   0.0117,
+   0.0204,
+   0.0643,
+   0.082,
+   0.1651,
+   0.0442,
+   0.0259,
+   0.0325,
+   0.0443
+  ]
+ },
+ "E2_photo": {
+  "max_abs_diff_vs_encode_image": 0.0,
+  "top_cell_row_col": [
+   2,
+   4
+  ]
+ },
+ "E4_photo": {
+  "max_abs_diff_vs_encode_image": 1.4901161193847656e-08,
+  "top_cell_row_col": [
+   5,
+   3
+  ],
+  "cls_to_prompts_per_layer": [
+   0.063,
+   0.0288,
+   0.0157,
+   0.0173,
+   0.0354,
+   0.0839,
+   0.0775,
+   0.1232,
+   0.0777,
+   0.054,
+   0.0446,
+   0.0705
+  ]
+ }
+}
