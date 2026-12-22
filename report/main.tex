@@ -215,7 +215,7 @@ Trong chuỗi ablation, \textbf{E3} đặt $\lambda = 0$ (chỉ dùng $\mathcal{
 
 \subsection{Cấu hình huấn luyện và chọn siêu tham số}
 \label{sec:tau_select}
-Các thí nghiệm học sâu được chạy trên 1 GPU NVIDIA T4 (16 GB VRAM) trên nền tảng Kaggle với độ chính xác hỗn hợp (AMP FP16). E3 và E4 cùng sử dụng bộ tối ưu Adam với tốc độ học $10^{-5}$, kích thước batch $64$, huấn luyện $60$ epoch ($885$ bước/epoch trên 56.606 sketch) và tăng cường dữ liệu \texttt{RandomResizedCrop(224, scale=(0.8, 1.0))} kèm lật ngang ngẫu nhiên (\texttt{RandomHorizontalFlip}). Mô hình tốt nhất của mỗi lần chạy được lưu theo $\text{mAP@200}$ cao nhất trên tập kiểm định 10 lớp (\textit{val}).
+Các thí nghiệm học sâu được chạy trên 1 GPU NVIDIA T4 (16 GB VRAM) trên nền tảng Kaggle với độ chính xác hỗn hợp (AMP FP16). E3 và E4 cùng sử dụng bộ tối ưu Adam với tốc độ học $10^{-5}$, kích thước batch $64$, huấn luyện $60$ epoch ($884$ bước/epoch trên 56.606 sketch, bỏ batch cuối chưa đủ 64) và tăng cường dữ liệu \texttt{RandomResizedCrop(224, scale=(0.8, 1.0))} kèm lật ngang ngẫu nhiên (\texttt{RandomHorizontalFlip}). Mô hình tốt nhất của mỗi lần chạy được lưu theo $\text{mAP@200}$ cao nhất trên tập kiểm định 10 lớp (\textit{val}).
 
 Do bài báo gốc \cite{sain2023clip} không công bố giá trị nhiệt độ $\tau$ của $\mathcal{L}_{\text{cls}}$, chúng tôi khảo sát 6 giá trị $\tau \in \{0{,}01, 0{,}03, 0{,}05, 0{,}07, 0{,}10, 0{,}20\}$ và chọn giá trị có $\text{mAP@200}$ cao nhất trên tập \textit{val}. Kết quả tại Bảng~\ref{tab:tau_val} và Hình~\ref{fig:val_tau} cho thấy $\mathbf{\tau = 0{,}03}$ đạt $\text{mAP@200}$ trên \textit{val} cao nhất ($\mathbf{0{,}789}$ tại epoch 53), nên được chọn làm cấu hình chính thức cho \textbf{E4}.
 
