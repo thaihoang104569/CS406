@@ -1,6 +1,6 @@
 # Nghiệm thu output E1–E4 (input cho demo / E6)
 
-> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 21:04 (commit `316a11e`). Bản máy đọc: `results/handoff/manifest.json`.
+> Sinh tự động bởi `scripts/build_handoff.py` lúc 2026-12-13 21:04 (commit `93875ba`). Bản máy đọc: `results/handoff/manifest.json`.
 
 ## 1. Tổng quan
 
@@ -38,9 +38,9 @@
 | Mô hình | Commit lượt chạy | Cấu hình |
 |---|---|---|
 | E1 | `unknown` | k_words=1000 |
-| E2 | `3bb90ba` | model=ViT-B-32, pretrained=openai, batch_size=256 |
-| E3 | `512916b` | model=ViT-B-32, pretrained=openai, lambda_cls=0.0, epochs=60, lr=1e-05, batch_size=64, best_epoch=16, best_val_mAP@200=0.7749 |
-| E4 | `cc9d65a` | model=ViT-B-32, pretrained=openai, lambda_cls=0.5, tau=0.03, epochs=60, lr=1e-05, batch_size=64, best_epoch=53, best_val_mAP@200=0.7888 |
+| E2 | `8400447` | model=ViT-B-32, pretrained=openai, batch_size=256 |
+| E3 | `f0c8c02` | model=ViT-B-32, pretrained=openai, lambda_cls=0.0, epochs=60, lr=1e-05, batch_size=64, best_epoch=16, best_val_mAP@200=0.7749 |
+| E4 | `b630195` | model=ViT-B-32, pretrained=openai, lambda_cls=0.5, tau=0.03, epochs=60, lr=1e-05, batch_size=64, best_epoch=53, best_val_mAP@200=0.7888 |
 
 ## 4. Gallery dùng chung
 

@@ -8,17 +8,17 @@
     "E2": {
       "label": "E2 CLIP đóng băng",
       "desc": "CLIP ViT-B/32, không train",
-      "git_commit": "3bb90ba"
+      "git_commit": "8400447"
     },
     "E3": {
       "label": "E3 +prompt+LN, L_tri",
       "desc": "Prompt + LayerNorm, chỉ triplet (λ=0)",
-      "git_commit": "512916b"
+      "git_commit": "f0c8c02"
     },
     "E4": {
       "label": "E4 +L_cls τ=0.03",
       "desc": "λ=0.5, τ=0.03 (chọn theo val)",
-      "git_commit": "cc9d65a"
+      "git_commit": "b630195"
     }
   },
   "error_analysis": {

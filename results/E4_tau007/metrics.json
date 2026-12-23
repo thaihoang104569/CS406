@@ -1,6 +1,6 @@
 {
   "experiment": "E4_tau007",
-  "git_commit": "afd7160",
+  "git_commit": "b9271a4",
   "config": {
     "exp": "E4_tau007",
     "config": "/kaggle/working/CS406/configs/deep_e2_e4.yaml",

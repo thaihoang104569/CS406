@@ -1,6 +1,6 @@
 {
   "experiment": "E4",
-  "git_commit": "6d8e877",
+  "git_commit": "9bfe2b7",
   "config": {
     "exp": "E4",
     "config": "/kaggle/working/CS406/configs/deep_e2_e4.yaml",

@@ -1,6 +1,6 @@
 {
   "experiment": "E2_frozen_clip",
-  "git_commit": "3bb90ba",
+  "git_commit": "8400447",
   "config": {
     "sketchy_csv": "/kaggle/working/data_prep/splits/sketchy_zero_shot_splits.csv",
     "sketchy_root": "/kaggle/input/datasets/hongonthi/sketchyextended/sketchy",

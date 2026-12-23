@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-13 21:04",
-  "git_head": "316a11e",
+  "git_head": "93875ba",
   "tau_selection": [
     {
       "tau": 0.01,
@@ -220,7 +220,7 @@
         "sha256_12": "86ea78e3d1d0",
         "git_tracked": true
       },
-      "git_commit_of_run": "3bb90ba",
+      "git_commit_of_run": "8400447",
       "test_metrics": {
         "sketchy_test": {
           "mAP@200": 0.1725,
@@ -335,7 +335,7 @@
         "sha256_12": "f34ec89ab195",
         "git_tracked": true
       },
-      "git_commit_of_run": "512916b",
+      "git_commit_of_run": "f0c8c02",
       "test_metrics": {
         "sketchy_test": {
           "mAP@200": 0.6391,
@@ -466,7 +466,7 @@
         "sha256_12": "f4d7277820f8",
         "git_tracked": true
       },
-      "git_commit_of_run": "cc9d65a",
+      "git_commit_of_run": "b630195",
       "test_metrics": {
         "sketchy_test": {
           "mAP@200": 0.6831,
