@@ -13,9 +13,9 @@ Usage (Kaggle or local):
     python scripts/run_e6_custom.py \
         --e6_dir data/e6 \
         --feat_dir /kaggle/working/features \
-        --e4_ckpt checkpoints/E4_tau007/prompts_best.pt \
+        --e4_ckpt checkpoints/E4_tau003/prompts_best.pt \
         --e1_codebook weights/E1/codebook_k1000.pkl \
-        --out_dir results/E6
+        --out_dir results/E6_tau003
 """
 
 from __future__ import annotations
@@ -369,16 +369,16 @@ def save_top5_examples_figure(
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Run E6 evaluation on custom canvas + paper sketches.")
     p.add_argument("--e6_dir", default="data/e6", help="Directory containing manifest.csv, canvas/, paper/")
-    p.add_argument("--feat_dir", default="features", help="Root dir containing E1/, E2/, E4_tau007/ gallery features")
+    p.add_argument("--feat_dir", default="features", help="Root dir containing E1/, E2/, E4_tau003/ gallery features")
     p.add_argument("--e1_folder", default="E1")
     p.add_argument("--e2_folder", default="E2")
-    p.add_argument("--e4_folder", default="E4_tau007")
+    p.add_argument("--e4_folder", default="E4_tau003")
     p.add_argument("--e1_codebook", default="weights/E1/codebook_k1000.pkl")
-    p.add_argument("--e4_ckpt", default="checkpoints/E4_tau007/prompts_best.pt")
+    p.add_argument("--e4_ckpt", default="checkpoints/E4_tau003/prompts_best.pt")
     p.add_argument("--encode_e1_gallery", action="store_true", help="Encode E1 Sketchy test gallery if missing")
     p.add_argument("--sketchy_csv", default="", help="Path to sketchy_zero_shot_splits.csv (needed if --encode_e1_gallery)")
     p.add_argument("--sketchy_photo_root", default="", help="Path to Sketchy test photos (for E1 gallery or top-5 figures)")
-    p.add_argument("--out_dir", default="results/E6")
+    p.add_argument("--out_dir", default="results/E6_tau003")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     return p.parse_args()

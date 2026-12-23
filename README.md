@@ -26,7 +26,7 @@ Phương pháp E3/E4 được cài đặt lại theo Sain et al., *CLIP for All 
 | E3 · + prompt + LayerNorm | 0.639 | 0.764 | 0.829 | 0.475 |
 | **E4 · + L_cls (τ = 0.03)** | **0.683** | **0.789** | **0.842** | **0.504** |
 
-Theo cách tính `mAP@200_topk_hit` mà nhiều code ZS-SBIR dùng, E4 đạt **0.782** (bài báo: 0.723). Chi tiết, biểu đồ và phân tích lỗi: [`results/E5/E5_report.md`](results/E5/E5_report.md). Sketch tự vẽ: [`results/E6/`](results/E6).
+Theo cách tính `mAP@200_topk_hit` mà nhiều code ZS-SBIR dùng, E4 đạt **0.782** (bài báo: 0.723). Chi tiết, biểu đồ và phân tích lỗi: [`results/E5/E5_report.md`](results/E5/E5_report.md). Sketch tự vẽ: [`results/E6_tau003/`](results/E6_tau003).
 
 ---
 
@@ -59,6 +59,8 @@ checkpoints/<lượt>/prompts_best.pt   Prompt + LayerNorm học được (~370 
 weights/E1/codebook_k1000.pkl  Codebook E1 (đã commit)
 features/                      Vector gallery (~26–75 MB mỗi mô hình, KHÔNG commit, xem mục 3)
 tests/                         30 test (pytest)
+report/                        Báo cáo LaTeX (main.tex, references.bib)
+docs/                          Slide trình bày, đề bài, đề xuất, kế hoạch, bài báo gốc; docs/old/: bản cũ
 ```
 
 ## 2. Cài đặt (Installation)
