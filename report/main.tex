@@ -65,7 +65,7 @@ Môn học: CS406 -- Xử lý ảnh và Ứng dụng \quad $\cdot$ \quad Tháng 
 \vspace{0.4em}
 \begin{abstract}
 \noindent
-Truy vấn ảnh dựa trên hình phác thảo (\textit{Sketch-Based Image Retrieval} -- SBIR) cho phép người dùng tìm kiếm ảnh thật chỉ bằng vài nét vẽ tay khi không có ảnh mẫu và khó diễn đạt bằng từ khóa. Thách thức cốt lõi của bài toán nằm ở \textit{khoảng cách miền} (\textit{domain gap}) giữa nét vẽ đơn sắc thưa thớt và ảnh tự nhiên giàu màu sắc, kết cấu, đồng thời đòi hỏi khả năng tổng quát hóa sang các lớp đối tượng chưa từng xuất hiện khi huấn luyện (\textit{zero-shot} SBIR). Trong đồ án này, chúng tôi thiết kế một chuỗi thực nghiệm có đối chứng trên hai hướng tiếp cận ở hai đầu phổ phương pháp: (i) đường cơ sở xử lý ảnh truyền thống kết hợp lọc song phương, Auto-Canny, làm mảnh Zhang--Suen, Dense HOG và Bag-of-Visual-Words với Spatial Pyramid (\textbf{E1}), và (ii) mô hình nền tảng đa phương thức CLIP ViT-B/32 kết hợp học prompt trực quan (\textit{Visual Prompt Learning}) ở tầng đầu cùng tinh chỉnh LayerNorm riêng cho từng nhánh (\textbf{E3}, \textbf{E4}), kèm mốc trung gian CLIP đóng băng hoàn toàn (\textbf{E2}). Các thí nghiệm được đánh giá chặt chẽ theo giao thức zero-shot không rò rỉ dữ liệu trên Sketchy Extended (94 lớp huấn luyện, 10 lớp kiểm định, 21 lớp kiểm thử chưa từng thấy) và kiểm thử chéo bộ dữ liệu trên Flickr15K (33 lớp, 14.660 ảnh). Kết quả cho thấy chỉ với 84.480 tham số học được, mô hình \textbf{E4} nâng $\text{mAP@200}$ trên Sketchy từ $0{,}054$ (E1) và $0{,}172$ (E2) lên $\mathbf{0{,}683}$ ($\mathbf{0{,}782}$ theo chuẩn \texttt{topk\_hit}, $\text{P@10}=0{,}789$), đồng thời đạt $\text{mAP@200}=0{,}504$ trên Flickr15K và giảm kích thước chỉ mục gần $20\times$ ($10{,}70\text{ MB}$ so với $209{,}06\text{ MB}$). Ngoài ra, phép kiểm thử tổng quát hóa trên bộ dữ liệu tự thu thập \textbf{E6} gồm 46 sketch (28 vẽ trên canvas, 18 vẽ giấy chụp điện thoại) cho thấy quy trình tiền xử lý hình thái học khử nền chiếu sáng không đều và ngưỡng thích nghi giúp cải thiện $\text{mAP@200}$ trên ảnh giấy từ $0{,}570$ lên $\mathbf{0{,}662}$ ($+0{,}092$). Cuối cùng, hệ thống được đóng gói thành ứng dụng demo tương tác trên nền Gradio hỗ trợ so sánh trực tiếp các mô hình E1--E4.
+Truy vấn ảnh dựa trên hình phác thảo (\textit{Sketch-Based Image Retrieval} -- SBIR) cho phép người dùng tìm kiếm ảnh thật chỉ bằng vài nét vẽ tay khi không có ảnh mẫu và khó diễn đạt bằng từ khóa. Thách thức cốt lõi của bài toán nằm ở \textit{khoảng cách miền} (\textit{domain gap}) giữa nét vẽ đơn sắc thưa thớt và ảnh tự nhiên giàu màu sắc, kết cấu, đồng thời đòi hỏi khả năng tổng quát hóa sang các lớp đối tượng chưa từng xuất hiện khi huấn luyện (\textit{zero-shot} SBIR). Trong đồ án này, chúng tôi thiết kế một chuỗi thực nghiệm có đối chứng trên hai hướng tiếp cận ở hai đầu phổ phương pháp: (i) đường cơ sở xử lý ảnh truyền thống kết hợp lọc song phương, Auto-Canny, làm mảnh Zhang--Suen, Dense HOG và Bag-of-Visual-Words với Spatial Pyramid, và (ii) mô hình nền tảng đa phương thức CLIP ViT-B/32 kết hợp học prompt trực quan (\textit{Visual Prompt Learning}) ở tầng đầu cùng tinh chỉnh LayerNorm riêng cho từng nhánh (khảo sát cả biến thể chỉ dùng Triplet Loss lẫn biến thể kết hợp thêm Semantic Classification Loss), kèm mốc trung gian CLIP ViT-B/32 đóng băng hoàn toàn. Các thí nghiệm được đánh giá chặt chẽ theo giao thức zero-shot không rò rỉ dữ liệu trên Sketchy Extended (94 lớp huấn luyện, 10 lớp kiểm định, 21 lớp kiểm thử chưa từng thấy) và kiểm thử chéo bộ dữ liệu trên Flickr15K (33 lớp, 14.660 ảnh). Kết quả cho thấy chỉ với 84.480 tham số học được, mô hình CLIP + Visual Prompt Learning kết hợp cả hai hàm mất mát nâng $\text{mAP@200}$ trên Sketchy từ $0{,}054$ (đường cơ sở truyền thống) và $0{,}172$ (CLIP đóng băng) lên $\mathbf{0{,}683}$ ($\mathbf{0{,}782}$ theo chuẩn \texttt{topk\_hit}, $\text{P@10}=0{,}789$), đồng thời đạt $\text{mAP@200}=0{,}504$ trên Flickr15K và giảm kích thước chỉ mục gần $20\times$ ($10{,}70\text{ MB}$ so với $209{,}06\text{ MB}$). Ngoài ra, phép kiểm thử tổng quát hóa trên bộ dữ liệu tự thu thập gồm 46 sketch (28 vẽ trên canvas, 18 vẽ giấy chụp điện thoại) cho thấy quy trình tiền xử lý hình thái học khử nền chiếu sáng không đều và ngưỡng thích nghi giúp cải thiện $\text{mAP@200}$ trên ảnh giấy từ $0{,}570$ lên $\mathbf{0{,}662}$ ($+0{,}092$). Cuối cùng, hệ thống được đóng gói thành ứng dụng demo tương tác trên nền Gradio hỗ trợ so sánh trực tiếp các phương pháp nói trên.
 
 \vspace{0.4em}
 \noindent\textbf{Từ khóa:} \textit{Sketch-Based Image Retrieval}, \textit{Zero-Shot SBIR}, \textit{Dense HOG}, \textit{Bag-of-Visual-Words}, \textit{CLIP}, \textit{Visual Prompt Learning}, \textit{Tiền xử lý hình thái học}.
@@ -88,8 +88,6 @@ Hệ thống xử lý theo chuỗi logic: \textit{Sketch đầu vào $\rightarro
 
 Bài toán đặt ra năm thách thức chính: (1) \textbf{Khoảng cách miền} (\textit{domain gap}) rất lớn giữa nét vẽ đơn sắc thưa thớt và ảnh tự nhiên đầy đủ màu sắc, kết cấu và ánh sáng; (2) \textbf{Tính trừu tượng và biến dạng} do mỗi người có phong cách phác họa khác nhau, thường giản lược chi tiết hoặc sai lệch tỉ lệ; (3) \textbf{Nhiễu nền và khác biệt độ dày nét} ở ảnh thật và ảnh chụp phác thảo trên giấy; (4) \textbf{Khả năng tổng quát hóa zero-shot} sang các lớp chưa biết; và (5) \textbf{Hiệu năng truy vấn} trên kho ảnh quy mô hàng chục nghìn ảnh.
 
-Để trả lời rõ phần cải thiện hiệu năng thực sự đến từ đâu thay vì chỉ chạy một mô hình đơn lẻ, mục tiêu của đồ án gồm: (i) cài đặt hoàn chỉnh đường cơ sở xử lý ảnh truyền thống trên CPU (Canny + Dense HOG + BoVW + Spatial Pyramid); (ii) tự cài đặt và tái hiện phương pháp hiện đại CLIP + Visual Prompt Learning theo Sain \textit{et al.} \cite{sain2023clip} trên 1 GPU T4, kèm mốc trung gian CLIP đóng băng để định lượng tách bạch đóng góp của từng thành phần; (iii) đánh giá định lượng, phân tích lỗi và trực quan hóa không gian nhúng; và (iv) kiểm thử thực tế trên bộ sketch tự vẽ (\textbf{E6}) kết hợp xây dựng demo tương tác hoàn chỉnh.
-
 % ==============================================================================
 % 2. RELATED WORK
 % ==============================================================================
@@ -102,7 +100,7 @@ Hướng tiếp cận cổ điển đưa ảnh thật và sketch về cùng dạ
 Sự ra đời của bộ dữ liệu quy mô lớn Sketchy \cite{sangkloy2016sketchy} mở đường cho các mạng CNN hai nhánh kết hợp Triplet Loss \cite{schroff2015facenet} để học không gian nhúng chung. Khi mở rộng sang thiết lập \textit{Zero-Shot SBIR} (ZS-SBIR) \cite{yelamarthi2018zero,shen2018zero}, mô hình phải tổng quát hóa sang các lớp chưa từng thấy lúc huấn luyện. Nhiều công trình sử dụng thêm tri thức ngữ nghĩa từ vector từ (\textit{word embedding}), chu trình đối xứng ngữ nghĩa (SEM-PCYC \cite{dutta2019semantically}), mạng định tuyến liên miền (Doodle2Search \cite{dey2019doodle}) hoặc Vision Transformer ba nhánh (TVT \cite{tian2022tvt}). Tuy nhiên, các hướng này thường đòi hỏi tinh chỉnh toàn bộ mạng xương sống với chi phí huấn luyện lớn và dễ quá khớp vào tập lớp đã thấy.
 
 \subsection{Mô hình nền tảng và Prompt Learning}
-Các mô hình thị giác--ngôn ngữ tiền huấn luyện trên quy mô web như CLIP \cite{radford2021learning} sở hữu tri thức ngữ nghĩa đa lớp rất phong phú, nhưng vẫn tồn tại khoảng cách miền khi xử lý nét vẽ tay đơn giản. Thay vì tinh chỉnh toàn bộ trọng số mô hình, Visual Prompt Tuning (VPT) \cite{jia2022visual} chỉ thêm một số lượng nhỏ token học được ở đầu chuỗi vào Transformer. Kế thừa ý tưởng này, Sain \textit{et al.} \cite{sain2023clip} đề xuất khung CLIP kết hợp Visual Prompt ở tầng đầu cùng tinh chỉnh LayerNorm riêng cho từng nhánh sketch và ảnh thật, đạt kết quả vượt trội ở cả bài toán category-level và fine-grained ZS-SBIR. Gần đây, các hướng mở rộng như ZSE-SBIR \cite{lin2023zero} tiếp tục khai thác biểu diễn giải thích được cho truy vấn zero-shot. Trong đồ án này, chúng tôi chọn kết hợp cặp đối chứng kinh điển (\textbf{E1}: Canny + HOG + BoVW) với kiến trúc chuẩn của Sain \textit{et al.} \cite{sain2023clip} (\textbf{E3}, \textbf{E4}) cùng mốc trung gian CLIP đóng băng (\textbf{E2}).
+Các mô hình thị giác--ngôn ngữ tiền huấn luyện trên quy mô web như CLIP \cite{radford2021learning} sở hữu tri thức ngữ nghĩa đa lớp rất phong phú, nhưng vẫn tồn tại khoảng cách miền khi xử lý nét vẽ tay đơn giản. Thay vì tinh chỉnh toàn bộ trọng số mô hình, Visual Prompt Tuning (VPT) \cite{jia2022visual} chỉ thêm một số lượng nhỏ token học được ở đầu chuỗi vào Transformer. Kế thừa ý tưởng này, Sain \textit{et al.} \cite{sain2023clip} đề xuất khung CLIP kết hợp Visual Prompt ở tầng đầu cùng tinh chỉnh LayerNorm riêng cho từng nhánh sketch và ảnh thật, đạt kết quả vượt trội ở cả bài toán category-level và fine-grained ZS-SBIR. Gần đây, các hướng mở rộng như ZSE-SBIR \cite{lin2023zero} tiếp tục khai thác biểu diễn giải thích được cho truy vấn zero-shot. Trong đồ án này, chúng tôi chọn kết hợp cặp đối chứng giữa phương pháp xử lý ảnh kinh điển (Canny + Dense HOG + BoVW) với kiến trúc chuẩn của Sain \textit{et al.} \cite{sain2023clip} (CLIP + Visual Prompt Learning + LayerNorm) cùng mốc trung gian CLIP đóng băng.
 
 % ==============================================================================
 % 3. DATASET & SPLIT
@@ -122,7 +120,7 @@ Các mô hình thị giác--ngôn ngữ tiền huấn luyện trên quy mô web 
 \textbf{Bộ dữ liệu} & \textbf{Tập} & \textbf{Số lớp} & \textbf{Số ảnh thật} & \textbf{Số sketch} & \textbf{Độ phân giải phổ biến} & \textbf{Vai trò} \\
 \midrule
 \multirow{4}{*}{Sketchy Extended \cite{sangkloy2016sketchy}}
- & Train (seen) & 94 & 56.549 & 56.606 & Ảnh: $\sim 500\times 375$ & Huấn luyện E3/E4, codebook E1 \\
+ & Train (seen) & 94 & 56.549 & 56.606 & Ảnh: $\sim 500\times 375$ & Huấn luyện CLIP + Prompt, codebook BoVW \\
  & Val (pseudo-unseen) & 10 & 6.000 & 6.181 & Sketch: $256\times 256$ & Chọn epoch tối ưu và $\tau$ \\
  & Test (unseen) & 21 & 10.453 & 12.694 & Ảnh: $100\text{--}1600$ px & Đánh giá chính thức \\
  \cmidrule(lr){2-7}
@@ -168,7 +166,7 @@ Script kiểm định tự động \texttt{verify\_splits.py} xác nhận không
 % ==============================================================================
 \section{Phương pháp thực hiện (Methodology)}
 
-\subsection{Phương pháp 1 -- Đường cơ sở truyền thống (E1: Canny + Dense HOG + BoVW)}
+\subsection{Phương pháp 1 -- Đường cơ sở truyền thống (Canny + Dense HOG + BoVW)}
 Ý tưởng cốt lõi của đường cơ sở truyền thống là chuyển cả ảnh thật và sketch về cùng dạng biểu diễn trung gian là \textbf{bản đồ biên nhị phân chuẩn hóa $256\times 256$} (nét trắng giá trị 255 trên nền đen 0, độ dày nét đồng nhất $\sim 3$ px) trước khi trích xuất đặc trưng hình dạng:
 
 \begin{enumerate}[leftmargin=1.5em]
@@ -182,10 +180,10 @@ Script kiểm định tự động \texttt{verify\_splits.py} xác nhận không
     \item \textbf{Dense HOG, BoVW và Spatial Pyramid:} Trên bản đồ nét $256\times 256$, cửa sổ $32\times 32$ trượt với bước nhảy $8$ px (lưới $29\times 29 = 841$ vị trí). Mỗi cửa sổ gồm $4\times 4$ cell ($8\times 8$ px), mỗi cell tính histogram $9$ hướng gradient ($0^\circ\text{--}180^\circ$), chuẩn hóa khối L2-Hys trên $3\times 3$ block ($2\times 2$ cell/block) cho vector $324$ chiều \cite{dalal2005histograms}. Các ô trống có dưới $2\%$ điểm biên được loại bỏ. Từ điển thị giác ($K=1000$) được huấn luyện bằng \texttt{MiniBatchKMeans} trên $300.000$ descriptor lấy mẫu ngẫu nhiên \textit{chỉ từ các lớp seen}. Mỗi ảnh sau đó được biểu diễn bởi Spatial Pyramid 2 cấp ($1\times 1$ toàn ảnh và $2\times 2$ bốn góc phần tư $128\times 128$) \cite{lazebnik2006beyond}, trọng số hóa bằng TF-IDF mượt $\text{IDF}(w) = \ln\bigl((N+1)/(\text{DF}(w)+1)\bigr)+1$, nối thành vector $5000$ chiều, áp dụng chuẩn hóa lũy thừa ($\text{sign}(v)\sqrt{|v|}$) để nén hiện tượng lặp nét (\textit{burstiness}) và chuẩn hóa L2.
 \end{enumerate}
 
-\subsection{Mốc trung gian (E2: CLIP ViT-B/32 đóng băng)}
-Để đo lường lượng tri thức ngữ nghĩa sẵn có của mô hình nền tảng trước khi thích nghi miền, mốc \textbf{E2} sử dụng trực tiếp bộ mã hóa ảnh CLIP ViT-B/32 \cite{radford2021learning} (trọng số OpenAI qua \texttt{open\_clip}, kích thước đầu vào $224\times 224$, vector đặc trưng $512$ chiều chuẩn hóa L2) ở trạng thái đóng băng hoàn toàn cho cả sketch và ảnh thật.
+\subsection{Mốc trung gian (CLIP ViT-B/32 đóng băng)}
+Để đo lường lượng tri thức ngữ nghĩa sẵn có của mô hình nền tảng trước khi thích nghi miền, mốc trung gian này sử dụng trực tiếp bộ mã hóa ảnh CLIP ViT-B/32 \cite{radford2021learning} (trọng số OpenAI qua \texttt{open\_clip}, kích thước đầu vào $224\times 224$, vector đặc trưng $512$ chiều chuẩn hóa L2) ở trạng thái đóng băng hoàn toàn cho cả sketch và ảnh thật.
 
-\subsection{Phương pháp 2 -- Hiện đại (E3, E4: CLIP + Visual Prompt + LayerNorm)}
+\subsection{Phương pháp 2 -- Hiện đại (CLIP + Visual Prompt + LayerNorm)}
 Kế thừa kiến trúc của Sain \textit{et al.} \cite{sain2023clip}, mô hình giữ nguyên toàn bộ trọng số ma trận chiếu và MLP của CLIP ViT-B/32 nhằm bảo toàn tri thức tổng quát hóa zero-shot, và chỉ bổ sung hai cơ chế thích nghi cực nhẹ:
 \begin{itemize}[leftmargin=1.4em]
     \item \textbf{Visual Prompt ở tầng đầu:} Chèn $M=3$ vector prompt học được $P_b \in \mathbb{R}^{3\times 768}$ vào ngay sau token \texttt{[CLS]} ở tầng đầu tiên của bộ mã hóa Transformer ($b \in \{\text{sketch}, \text{photo}\}$). Không sử dụng deep prompt ở toàn bộ 12 tầng vì bài báo gốc \cite{sain2023clip} chỉ ra thiết lập tầng đầu cho kết quả tốt hơn ($0{,}723$ so với $0{,}702$) với ít tham số hơn.
@@ -203,15 +201,38 @@ Quá trình huấn luyện sử dụng đồng thời hai hàm mất mát trên 
     \mathcal{L}_{\text{cls}}(v, y) = -\log \frac{\exp(\langle v, t_y \rangle / \tau)}{\sum_{c \in \mathcal{C}_{\text{seen}}} \exp(\langle v, t_c \rangle / \tau)}, \qquad \mathcal{L}_{\text{total}} = \mathcal{L}_{\text{tri}} + \lambda \bigl(\mathcal{L}_{\text{cls}}(f_S(s), y) + \mathcal{L}_{\text{cls}}(f_P(p^+), y)\bigr).
     \end{equation}
 \end{enumerate}
-Trong chuỗi ablation, \textbf{E3} đặt $\lambda = 0$ (chỉ dùng $\mathcal{L}_{\text{tri}}$), còn \textbf{E4} đặt $\lambda = 0{,}5$ theo đúng cấu hình đề xuất của \cite{sain2023clip}.
+Chúng tôi khảo sát hai cấu hình huấn luyện của phương pháp này: cấu hình chỉ dùng hàm mất mát xếp hạng bộ ba ($\lambda = 0$, chỉ $\mathcal{L}_{\text{tri}}$) và cấu hình đầy đủ kết hợp thêm hàm mất mát phân loại ngữ nghĩa ($\lambda = 0{,}5$) theo đúng đề xuất của \cite{sain2023clip}.
 
-\subsection{Tiền xử lý ảnh phác thảo vẽ giấy chụp điện thoại (E6)}
-Ảnh vẽ trên giấy chụp bằng camera điện thoại thường bị ánh sáng không đều, bóng đổ tay hoặc có đường kẻ ô li/nền ngả vàng. Trong \texttt{preprocess\_paper\_sketch}, chúng tôi thiết kế chuỗi xử lý ảnh hình thái học 5 bước: (1) thu nhỏ cạnh dài về tối đa $800$ px và làm mờ Gaussian $3\times 3$; (2) dùng phép \textbf{đóng hình thái học} (\textit{morphological closing}) với phần tử cấu trúc hình elip lớn ($35\times 35$ px) để xóa các nét vẽ tối và ước lượng trường nền chiếu sáng trơn $B$; (3) triệt tiêu độ rọi không đều bằng phép chia chuẩn hóa $I_{\text{norm}} = 255 \cdot (I / B)$; (4) phân ngưỡng thích nghi Gaussian (\texttt{block\_size=31}, $C=12$) thu nét vẽ nhị phân; và (5) lọc thành phần liên thông nhỏ ($<15$ px) rồi cắt khung bao $+10\%$ lề về nền trắng nét đen chuẩn $512\times 512$ (đưa thẳng vào CLIP E2/E4 hoặc chuyển qua \texttt{preprocess\_sketch} cho E1).
+\subsection{Tiền xử lý ảnh phác thảo vẽ giấy chụp điện thoại}
+Ảnh vẽ trên giấy chụp bằng camera điện thoại thường bị ánh sáng không đều, bóng đổ tay hoặc có đường kẻ ô li/nền ngả vàng. Trong \texttt{preprocess\_paper\_sketch}, chúng tôi thiết kế chuỗi xử lý ảnh hình thái học 5 bước: (1) thu nhỏ cạnh dài về tối đa $800$ px và làm mờ Gaussian $3\times 3$; (2) dùng phép \textbf{đóng hình thái học} (\textit{morphological closing}) với phần tử cấu trúc hình elip lớn ($35\times 35$ px) để xóa các nét vẽ tối và ước lượng trường nền chiếu sáng trơn $B$; (3) triệt tiêu độ rọi không đều bằng phép chia chuẩn hóa $I_{\text{norm}} = 255 \cdot (I / B)$; (4) phân ngưỡng thích nghi Gaussian (\texttt{block\_size=31}, $C=12$) thu nét vẽ nhị phân; và (5) lọc thành phần liên thông nhỏ ($<15$ px) rồi cắt khung bao $+10\%$ lề về nền trắng nét đen chuẩn $512\times 512$ (đưa thẳng vào các mô hình CLIP hoặc chuyển qua \texttt{preprocess\_sketch} cho đường cơ sở truyền thống).
 
 % ==============================================================================
 % 5. EXPERIMENTAL SETUP
 % ==============================================================================
 \section{Thiết lập thực nghiệm (Experimental Setup)}
+
+\subsection{Mô tả chuỗi thí nghiệm (E1--E6)}
+Để đánh giá có đối chứng và tách bạch rõ đóng góp của từng thành phần, chúng tôi định nghĩa sáu thí nghiệm được ký hiệu từ \textbf{E1} đến \textbf{E6} như trình bày ở Bảng~\ref{tab:exp_design}. Toàn bộ các mô hình từ E1 đến E4 được chấm trên cùng tập kiểm thử và dùng chung một module đánh giá.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng quan chuỗi thí nghiệm có đối chứng từ \textbf{E1} đến \textbf{E6}.}
+\label{tab:exp_design}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{clll}
+\toprule
+\textbf{Mã} & \textbf{Tên thí nghiệm / Cấu hình} & \textbf{Đặc trưng / Cơ chế chính} & \textbf{Mục đích / Câu hỏi cần trả lời} \\
+\midrule
+\textbf{E1} & Baseline truyền thống & Bilateral + Auto-Canny + Zhang--Suen + Dense HOG + BoVW + SPM ($5.000$-D) & Đặc trưng xử lý ảnh thủ công đạt tới đâu? \\
+\textbf{E2} & CLIP đóng băng (zero-shot gốc) & CLIP ViT-B/32 đóng băng hoàn toàn, không học thêm ($512$-D) & Tri thức sẵn có của CLIP giải quyết được bao nhiêu? \\
+\textbf{E3} & CLIP + Prompt ($\mathcal{L}_{\text{tri}}$) & Khóa CLIP, học $M=3$ prompt + LayerNorm theo nhánh, $\lambda=0$ ($84.480$ tham số) & Thích nghi miền bằng Triplet Loss cải thiện bao nhiêu so với E2? \\
+\textbf{E4} & CLIP + Prompt ($\mathcal{L}_{\text{tri}} + \mathcal{L}_{\text{cls}}$) & Giống E3, bổ sung Semantic Classification Loss ($\lambda=0{,}5$, chọn $\tau$ theo \textit{val}) & Neo ngữ nghĩa từ tên 94 lớp train có giúp nhận lớp unseen? \\
+\textbf{E5} & So sánh tổng hợp \& phân tích lỗi & Độ đo xếp hạng, chi phí tài nguyên, độ tương đồng miền, t-SNE, nhầm lẫn lớp & Mô hình nhanh/nhẹ tới đâu; sai ở đâu và vì sao? \\
+\textbf{E6} & Kiểm thử sketch tự vẽ thực tế & $46$ sketch (28 vẽ canvas, 18 vẽ giấy chụp) và tiền xử lý ảnh giấy & Hệ thống có dùng tốt với nét vẽ thật của người dùng không? \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \subsection{Cấu hình huấn luyện và chọn siêu tham số}
 \label{sec:tau_select}
