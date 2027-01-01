@@ -51,7 +51,7 @@ scripts/
   run_qualitative.py           t-SNE E2 so với E4
   build_handoff.py             Nghiệm thu output E1–E4 → results/handoff/manifest.json
   build_demo_gallery.py        Mã hoá toàn bộ 73,002 ảnh Sketchy cho demo
-notebooks/                     Notebook Kaggle 00–08 (mỗi thí nghiệm một notebook)
+notebooks/                     Notebook Kaggle 00–09 (mỗi thí nghiệm một notebook)
 configs/                       Siêu tham số E1 và E2–E4
 data/splits/                   Split cố định (đã commit): 94 train / 10 val / 21 test lớp
 results/<thí nghiệm>/          metrics.json, history.json, hình (đã commit)
